@@ -215,6 +215,20 @@
     document.getElementById('v551Search').onkeydown =
       e => { if (e.key === 'Enter') search551(); };
     document.getElementById('v551Send').onclick = send551;
+    let v551Timer;
+    document.getElementById('v551Search').oninput = e => {
+      clearTimeout(v551Timer);
+      const q = e.target.value.trim();
+      const status = document.getElementById('v551Status');
+      if (q.length < 3) {
+        searchSeq++;
+        document.getElementById('v551Results').innerHTML = '';
+        status.textContent = q ? 'Escribe al menos 3 caracteres.' : 'Busca la canción que quieres escuchar.';
+        return;
+      }
+      status.textContent = 'Buscando canciones…';
+      v551Timer = setTimeout(search551, 350);
+    };
 
     setTimeout(() => document.getElementById('v551Search')?.focus(), 100);
   }
