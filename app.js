@@ -1236,6 +1236,61 @@ function renderMusicResults(items){const unique=[],seen=new Set();for(const x of
 function selectMusic(x){clearTimeout(musicSearchTimer);musicSearchSeq++;el.musicResults.innerHTML='';el.musicResults.hidden=true;el.musicSearch.value='';el.clearMusicSearch.hidden=true;saveRecentSearch(x.trackName,x.artistName);selectedMusic={title:x.trackName,artist:x.artistName,artwork_url:(x.artworkUrl100||'').replace('100x100','300x300'),external_track_id:String(x.trackId||''),source:'itunes',external_url:x.trackViewUrl||''};manualSongMode=false;el.manualSongFields.hidden=true;el.selectedMusic.hidden=false;el.selectedMusic.innerHTML=`<img class="music-cover" src="${esc(selectedMusic.artwork_url)}" alt=""><span class="music-copy"><b>${esc(selectedMusic.title)}</b><span>${esc(selectedMusic.artist)}</span></span><button type="button" class="remove-music" aria-label="Quitar selección">×</button>`;el.selectedMusic.querySelector('button').onclick=clearSelectedMusic;el.musicResults.hidden=true;el.musicSearchStatus.textContent='Canción seleccionada ✓';el.musicSearch.value='';el.clearMusicSearch.hidden=true}
 function clearSelectedMusic(){selectedMusic=null;el.selectedMusic.hidden=true;el.musicSearchStatus.textContent='';el.musicSearch.focus()}
 function toggleManualSong(){manualSongMode=!manualSongMode;if(manualSongMode)clearSelectedMusic();el.manualSongFields.hidden=!manualSongMode;el.manualSongToggle.textContent=manualSongMode?'🔎 Volver al buscador musical':'✍️ No encuentro la canción, escribir manualmente';if(manualSongMode)el.title.focus();else el.musicSearch.focus()}
+
+/* ===== V5.51 MODO EXPRESS ===== */
+
+async function createExpressSongRequest(song, requester='', message=''){
+ if(!db||!eventId)throw new Error('El evento todavía no está disponible.');
+ if(!song?.title)throw new Error('Selecciona una canción.');
+
+ const payload={
+  event_id:eventId,
+  title:song.title,
+  artist:song.artist||null,
+  requester_name:requester.trim()||getGuestNickname()||null,
+  message:message.trim()||null,
+  artwork_url:song.artwork_url||null,
+  external_track_id:song.external_track_id||null,
+  source:song.source||'itunes',
+  external_url:song.external_url||null
+ };
+
+ const {data:newRequestId,error}=await db.rpc(
+  'create_song_request_v3',
+  payload
+ );
+
+ if(error){
+  if(error.message?.includes('duplicate')){
+   throw new Error('Esa canción ya está en la lista. Dale un corazón. ❤️');
+  }
+  throw new Error(error.message||'No se pudo enviar el pedido.');
+ }
+
+ saveRecentSearch(song.title,song.artist||'');
+ saveMySongId(newRequestId);
+
+ try{
+  await trackEngagement('request',newRequestId);
+ }catch{}
+
+ await loadMyActivity();
+ await loadGuestGame();
+ await refreshRows();
+
+ return{
+  ok:true,
+  requestId:newRequestId,
+  title:song.title,
+  artist:song.artist||''
+ };
+}
+
+window.PIDE_TU_TEMA_EXPRESS={
+ getGuestName:()=>getGuestNickname(),
+ createSongRequest:createExpressSongRequest
+};
+
 function mySongsStorageKey(){return `pide_tu_tema_my_songs:${currentEvent?.slug||eventId||cfg.EVENT_SLUG||'event'}`}
 function getMySongIds(){try{const value=JSON.parse(localStorage.getItem(mySongsStorageKey())||'[]');return Array.isArray(value)?value.filter(x=>typeof x==='string'):[]}catch{return[]}}
 function saveMySongId(id){if(!id)return;const ids=getMySongIds();if(!ids.includes(id)){ids.push(id);localStorage.setItem(mySongsStorageKey(),JSON.stringify(ids.slice(-50)))}}

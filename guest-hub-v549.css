@@ -116,3 +116,21 @@
   background: rgba(168,85,247,.17);
   color: #d8a4ff;
 }
+
+/* ===== V5.51 MODO EXPRESS ===== */
+.v551-express,.v551-results,.v551-details,.v551-success{display:grid;gap:10px}
+.v551-search{display:grid;grid-template-columns:1fr auto;gap:8px}
+.v551-search input,.v551-details input{width:100%;min-height:46px;box-sizing:border-box}
+.v551-search button{border:0;border-radius:12px;padding:0 14px;font-weight:800}
+.v551-status{min-height:18px;font-size:12px;color:rgba(255,255,255,.7)}
+.v551-result,.v551-selected{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;padding:8px;border-radius:14px;color:inherit;text-align:left}
+.v551-result{width:100%;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.055)}
+.v551-selected{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3)}
+.v551-result img,.v551-selected img{width:52px;height:52px;border-radius:10px;object-fit:cover}
+.v551-result strong,.v551-result small,.v551-selected strong,.v551-selected small,.v551-selected em{display:block}
+.v551-result small,.v551-selected em{font-size:11px;font-style:normal;color:rgba(255,255,255,.65)}
+.v551-selected>button{border:0;background:transparent;color:inherit;font-size:24px}
+.v551-selected[hidden],.v551-details[hidden]{display:none}
+.v551-success{text-align:center;padding:10px 2px}
+.v551-success>span{font-size:48px}
+.v551-success strong{font-size:20px}
