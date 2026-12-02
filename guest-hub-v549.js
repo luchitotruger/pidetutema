@@ -83,3 +83,72 @@
     runAction(button.dataset.v549Action);
   }, true);
 })();
+
+/* ===== V5.50 HUB INTELIGENTE ===== */
+
+(() => {
+  function hubState() {
+    try {
+      return window.PIDE_TU_TEMA_HUB_STATE?.() || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function setState(action, label, kind = 'live') {
+    const button = document.querySelector(
+      `.v549-hub-grid [data-v549-action="${action}"]`
+    );
+
+    if (!button) return;
+
+    button.classList.add('v550-active');
+
+    const badge = document.createElement('em');
+    badge.className = `v550-state ${kind}`;
+    badge.textContent = label;
+    button.appendChild(badge);
+  }
+
+  function paintV550Hub() {
+    const grid = document.querySelector('.v549-hub-grid');
+    if (!grid) return;
+
+    grid.querySelectorAll('.v550-state').forEach(x => x.remove());
+    grid.querySelectorAll('.v550-active').forEach(
+      x => x.classList.remove('v550-active')
+    );
+
+    const state = hubState();
+
+    if (state.photoActive) {
+      setState('photo', '● ACTIVA');
+    }
+
+    if (state.karaokeActive) {
+      setState(
+        'karaoke',
+        state.karaokeOpen ? '● INSCRIPCIONES' : '● EN CURSO',
+        state.karaokeOpen ? 'open' : 'live'
+      );
+    }
+
+    if (state.gamesActive) {
+      setState('games', '⚡ EN VIVO', 'game');
+    }
+
+    if (state.playing) {
+      setState('ranking', '♫ SONANDO AHORA', 'music');
+    }
+  }
+
+  document.addEventListener('click', event => {
+    if (event.target.closest(
+      '[data-mobile-target="myPartyHub"]'
+    )) {
+      setTimeout(paintV550Hub, 80);
+    }
+  }, true);
+
+  window.PIDE_TU_TEMA_PAINT_HUB = paintV550Hub;
+})();
