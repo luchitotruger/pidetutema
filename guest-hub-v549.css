@@ -1,0 +1,76 @@
+/* V5.49 Nuevo Hub del Invitado */
+
+.v549-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.v549-hub-grid button {
+  min-height: 112px;
+  padding: 14px 10px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, rgba(125,68,255,.22), rgba(22,16,42,.94));
+  color: inherit;
+  text-align: left;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.v549-hub-grid button:active {
+  transform: scale(.97);
+}
+
+.v549-hub-grid button > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.v549-hub-grid button strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.v549-hub-grid button small {
+  display: block;
+  margin-top: 5px;
+  color: rgba(255,255,255,.68);
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.v549-hub-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.v549-hub-summary span {
+  padding: 8px 3px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.7);
+  font-size: 10px;
+  text-align: center;
+}
+
+.v549-hub-summary b {
+  display: block;
+  margin-bottom: 2px;
+  color: #fff;
+  font-size: 14px;
+}
+
+@media (min-width: 700px) {
+  .v549-hub-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
