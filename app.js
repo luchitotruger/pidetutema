@@ -1150,7 +1150,29 @@ function openQuickPhoto(){const r=activePhotoRound();el.mobileQuickKicker.textCo
 function showMobileQuickSheet(){el.mobileQuickSheet.hidden=false;el.mobileQuickBackdrop.hidden=false;el.mobileBottomNav.classList.add('sheet-open');el.mobileMiniPlayer?.classList.add('sheet-open');haptic('vote')}
 function openQuickByButton(button){const id=button.dataset.mobileTarget;if(id==='requestForm')openQuickRequest();else if(id==='ranking')openQuickRanking();else if(id==='photoMoment')openQuickPhoto();else if(id==='myPartyHub')openQuickParty();else{closeMobileQuickSheet();scrollMobileTarget(id)}}
 function updateMobileMiniPlayer(){if(!el.mobileMiniPlayer)return;const playing=rows.find(x=>x.status==='playing');el.mobileMiniPlayer.hidden=!playing;if(!playing)return;el.mobileMiniTitle.textContent=playing.title||'Canción';el.mobileMiniArtist.textContent=playing.artist||'Artista por confirmar';el.mobileMiniCover.innerHTML=playing.artwork_url?`<img src="${esc(playing.artwork_url)}" alt="">`:'🎵'}
-function updateMobileBottomNav(){if(!el.mobileBottomNav)return;const playing=rows.find(x=>x.status==='playing'),ids=new Set(getMySongIds()),mine=rows.filter(x=>ids.has(x.id)&&x.status!=='rejected'),myPlaying=mine.find(x=>x.status==='playing'),myNext=mine.find(x=>x.status==='next'),unread=readNotifications().filter(x=>!x.read).length,battle=liveState.battle,photoActive=!!activePhotoRound();if(el.mobilePhotoBadge){el.mobilePhotoBadge.hidden=!photoActive;el.mobilePhotoBadge.textContent=photoActive?'•':''}if(el.mobilePhotoAction)el.mobilePhotoAction.classList.toggle('active-photo',photoActive);if(myPlaying){el.mobileContextIcon.textContent='🔊';el.mobileContextLabel.textContent='¡Tu canción!';el.mobileContextAction.dataset.mobileTarget='nowPlaying'}else if(myNext){el.mobileContextIcon.textContent='🔥';el.mobileContextLabel.textContent='Tu canción viene';el.mobileContextAction.dataset.mobileTarget='myPartyHub'}else if(battle){el.mobileContextIcon.textContent='⚔️';el.mobileContextLabel.textContent='Batalla';el.mobileContextAction.dataset.mobileTarget='battleGuestCard'}else if(playing){el.mobileContextIcon.textContent='🔥';el.mobileContextLabel.textContent='Reaccionar';el.mobileContextAction.dataset.mobileTarget='liveReactions'}else{el.mobileContextIcon.textContent='🎉';el.mobileContextLabel.textContent='Mi Fiesta';el.mobileContextAction.dataset.mobileTarget='myPartyHub'}el.mobileContextBadge.hidden=!unread;el.mobileContextBadge.textContent=unread>9?'9+':unread}
+function updateMobileBottomNav(){
+if(!el.mobileBottomNav)return;
+const unread=readNotifications().filter(x=>!x.read).length;
+const photoActive=!!activePhotoRound();
+
+if(el.mobilePhotoBadge){
+  el.mobilePhotoBadge.hidden=!photoActive;
+  el.mobilePhotoBadge.textContent=photoActive?'•':'';
+}
+
+if(el.mobilePhotoAction)
+  el.mobilePhotoAction.classList.toggle('active-photo',photoActive);
+
+/* V5.49.1: Mi Fiesta es el acceso permanente al Hub del Invitado */
+if(el.mobileContextAction){
+  el.mobileContextIcon.textContent='🎉';
+  el.mobileContextLabel.textContent='Mi Fiesta';
+  el.mobileContextAction.dataset.mobileTarget='myPartyHub';
+  el.mobileContextBadge.hidden=!unread;
+  el.mobileContextBadge.textContent=unread>9?'9+':unread;
+}
+}
+
 function scrollMobileTarget(id){const target=document.getElementById(id);if(!target)return;target.scrollIntoView({behavior:'smooth',block:'start'});haptic('vote')}
 function hubStatusPriority(s){return({playing:4,next:3,accepted:2,pending:1,played:0})[s]??0}
 function renderMyPartyHub(activity={}){if(!el.myPartyHub)return;const nick=getGuestNickname?.()||'';el.myPartyHello.textContent=nick?`Hola, ${nick} 🔥`:'Hola 👋';el.myPartyEvent.textContent=currentEvent?.display_name||currentEvent?.name||'Tu fiesta';el.hubRequests.textContent=Number(activity.requests)||0;el.hubVotes.textContent=Number(activity.votes)||0;const defs=typeof achievementDefs!=='undefined'?achievementDefs:[],stats={requests:Number(activity.requests)||0,votes:Number(activity.votes)||0,played:Number(activity.played)||0},n=defs.filter(a=>{try{return a.test(stats)}catch{return false}}).length;el.hubAchievements.textContent=`${n}/${defs.length||6}`;el.hubPoints.textContent=el.gamePoints?.textContent||'0';el.myPartyLevel.textContent=el.gameLevel?.textContent?`🎧 ${el.gameLevel.textContent}`:'🎧 Invitado';const ids=new Set(getMySongIds()),mine=rows.filter(x=>ids.has(x.id)&&x.status!=='rejected').sort((a,b)=>hubStatusPriority(b.status)-hubStatusPriority(a.status)||b.votes-a.votes),song=mine[0];el.hubMySong.hidden=!song;if(song){const visual=song.artwork_url?`<img src="${esc(song.artwork_url)}" alt="">`:'<span class="hub-song-fallback">🎵</span>';el.hubMySong.innerHTML=`${visual}<span><b>${esc(song.title)}</b><small>${esc(song.artist||'Artista por confirmar')} · ♥ ${song.votes}</small></span><span class="hub-song-state ${esc(song.status)}">${labels[song.status]||song.status}</span>`}const actions=[];if(rows.some(x=>x.status==='playing'))actions.push({icon:'🔥',title:'Reacciona al tema',meta:reactionState.myReaction?`Tu reacción: ${reactionEmoji(reactionState.myReaction)}`:'¿Qué tal está sonando?',target:'liveReactions'});if(liveState.battle)actions.push({icon:'⚔️',title:'Batalla activa',meta:'Elige tu favorita',target:'battleGuestCard'});if(liveState.challenge)actions.push({icon:'⚡',title:'Reto activo',meta:`${liveState.challenge.current_value||0} / ${liveState.challenge.target_value||0}`,target:'challengeGuestCard'});if(!liveState.surprises?.some(x=>x.visitor_id===visitorToken&&['pending','accepted'].includes(x.status)))actions.push({icon:'🎁',title:'Sorpresa del DJ',meta:'Deja que el DJ elija por ti',target:'djSurpriseGuestCard'});if(!feedbackState.rating)actions.push({icon:'⭐',title:'Evalúa al DJ',meta:'Tu opinión ayuda a mejorar',target:'djFeedbackCard'});if(!actions.length)actions.push({icon:'🔥',title:'Sigue participando',meta:'Vota y ayuda a mover el ranking',target:'ranking'});el.hubActions.innerHTML=actions.slice(0,4).map(a=>`<button class="hub-action" type="button" data-hub-jump="${a.target}"><span><strong>${a.icon} ${esc(a.title)}</strong><small>${esc(a.meta)}</small></span><span class="arrow">›</span></button>`).join('')}
