@@ -1291,6 +1291,45 @@ window.PIDE_TU_TEMA_EXPRESS={
  createSongRequest:createExpressSongRequest
 };
 
+
+/* ===== V5.52 PAQUETE EXPRESS + CONTROL HUB ===== */
+function v552Err(error,map){const m=error?.message||'';for(const [k,v] of map){if(m.includes(k))return new Error(v)}return new Error(m||'No se pudo enviar.')}
+Object.assign(window.PIDE_TU_TEMA_EXPRESS,{
+ isDj:()=>!!session,
+ hasEvent:()=>!!currentEvent,
+ getHubOptions:()=>currentEvent?.hub_options||null,
+ async saveHubOptions(opts){
+  if(!session||!currentEvent)throw new Error('Inicia sesión como DJ.');
+  const {error}=await db.from('events').update({hub_options:opts}).eq('id',currentEvent.id);
+  if(error)throw new Error(error.message);
+  currentEvent.hub_options=opts;
+  try{window.PIDE_TU_TEMA_HUB_REFRESH?.()}catch{}
+  return true;
+ },
+ async sendGreeting(type,recipient,message,sender){
+  if(!db||!eventId)throw new Error('El evento todavía no está disponible.');
+  const {error}=await db.rpc('submit_party_greeting_v5311',{p_event_id:eventId,p_visitor_id:visitorToken,p_type:type||'greeting',p_recipient:recipient,p_message:message,p_sender_name:sender||null,p_photo_id:null});
+  if(error)throw v552Err(error,[['pending_greeting','Ya tienes un saludo esperando aprobación.'],['greeting_limit','Llegaste al máximo de 5 saludos.']]);
+  try{haptic('reaction')}catch{}
+  return true;
+ },
+ async sendDedication(song,recipient,message,sender){
+  if(!db||!eventId)throw new Error('El evento todavía no está disponible.');
+  const {error}=await db.rpc('submit_music_dedication_v545',{p_event_id:eventId,p_visitor_id:visitorToken,p_recipient:recipient,p_sender_name:sender||null,p_message:message,p_song_title:song.title,p_song_artist:song.artist||null,p_artwork_url:song.artwork_url||null,p_external_track_id:song.external_track_id||null,p_external_url:song.external_url||null});
+  if(error)throw v552Err(error,[['pending_dedication','Ya tienes una dedicatoria esperando aprobación.'],['dedication_limit','Alcanzaste el máximo de 5 dedicatorias.']]);
+  try{if(typeof loadMusicDedications==='function')await loadMusicDedications()}catch{}
+  return true;
+ },
+ getKaraoke:()=>({active:!!karaokeState.round,open:!!karaokeState.round?.registrations_open,used:Number(karaokeState.usage?.used)||0,limit:Number(karaokeState.usage?.limit)||10}),
+ async sendKaraoke(singer,song){
+  if(!db||!eventId)throw new Error('El evento todavía no está disponible.');
+  const {error}=await db.rpc('submit_karaoke_entry_v533',{p_event_id:eventId,p_visitor_id:visitorToken,p_singer_name:singer,p_song_title:song.title,p_song_artist:song.artist||null,p_proposer_name:getGuestNickname()||null,p_nomination_type:'self',p_consent_confirmed:true});
+  if(error)throw v552Err(error,[['entry_limit_reached','Alcanzaste el máximo de participaciones.'],['registrations_closed','Las inscripciones de Karaoke están cerradas.']]);
+  try{await loadKaraokeState()}catch{}
+  return true;
+ }
+});
+
 function mySongsStorageKey(){return `pide_tu_tema_my_songs:${currentEvent?.slug||eventId||cfg.EVENT_SLUG||'event'}`}
 function getMySongIds(){try{const value=JSON.parse(localStorage.getItem(mySongsStorageKey())||'[]');return Array.isArray(value)?value.filter(x=>typeof x==='string'):[]}catch{return[]}}
 function saveMySongId(id){if(!id)return;const ids=getMySongIds();if(!ids.includes(id)){ids.push(id);localStorage.setItem(mySongsStorageKey(),JSON.stringify(ids.slice(-50)))}}
@@ -1327,7 +1366,7 @@ async function saveDjAd(){const {error}=await db.rpc('save_dj_public_profile_v53
 async function loadDjAd(){if(!db||!eventId)return;const {data}=await db.rpc('get_dj_public_profile_v536',{p_event_id:eventId});djAdState=data||null}
 function renderScreenDjAd(){const p=djAdState;if(!p||!el.screenDjAd)return false;el.screenDjAdHeadline.textContent=p.headline||'¿Necesitas DJ para tu evento?';el.screenDjAdName.textContent=p.display_name||'Luis DJ';el.screenDjAdMessage.textContent=p.message||'Hagamos bailar a todos 🔥';const dest=djAdDestination(p);el.screenDjAdQr.innerHTML='';if(dest)renderQr(el.screenDjAdQr,dest,260);el.screenDjAdContact.textContent=p.whatsapp?`📱 ${p.whatsapp}`:p.instagram?`📸 ${p.instagram}`:p.email?`✉️ ${p.email}`:'';el.screenDjAdCta.textContent=p.cta_text||'Cotiza tu evento';return true}
 function showScreenDjAd(){if(!screenModeActive||!djAdState?.is_ad_enabled||projectionActive())return false;if(!renderScreenDjAd())return false;el.screenDjAd.hidden=false;clearInterval(partyScreen.timer);partyScreen.timer=null;setTimeout(()=>{el.screenDjAd.hidden=true;if(screenModeActive&&partyScreen.auto&&!projectionActive()){partyAdvance(1)}},12000);return true}
-async function load(){if(!db){setNotice('Falta configurar Supabase.',true);return}const slug=requestedEventSlug();if(!slug){await showPublicEventLanding();return}const {data:e,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode').eq('slug',slug).maybeSingle();if(error||!e){setNotice('Evento no disponible.',true);return}if(!e.is_active){const {data:s}=await db.auth.getSession();if(!s.session||s.session.user.id!==e.owner_id){setNotice('Este evento está pausado.',true);return}}currentEvent=e;
+async function load(){if(!db){setNotice('Falta configurar Supabase.',true);return}const slug=requestedEventSlug();if(!slug){await showPublicEventLanding();return}const {data:e,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode,hub_options').eq('slug',slug).maybeSingle();if(error||!e){setNotice('Evento no disponible.',true);return}if(!e.is_active){const {data:s}=await db.auth.getSession();if(!s.session||s.session.user.id!==e.owner_id){setNotice('Este evento está pausado.',true);return}}currentEvent=e;
 eventId=e.id;
 startDedicationPartyScreenSync();projectorState.featured_request_id=e.featured_request_id||null;await loadDjAd();applyEventTheme(e);renderGuestIdentity();await registerEventVisit();await refreshRows();if(!session&&Notification.permission==='granted')pushHealthCheck(true);await loadMyActivity();await loadGuestGame();if(channel)await db.removeChannel(channel);channel=db.channel(`event:${eventId}:live`).on('postgres_changes',{event:'*',schema:'public',table:'song_requests',filter:`event_id=eq.${eventId}`},handleRealtime).on('postgres_changes',{event:'UPDATE',schema:'public',table:'events',filter:`id=eq.${eventId}`},handleEventRealtime).on('postgres_changes',{event:'INSERT',schema:'public',table:'event_announcements'},()=>loadAnnouncements()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_rounds'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_entries'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'music_dedications'},()=>loadMusicDedications()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'karaoke_entries'},payload=>{loadKaraokeState();if(payload.new?.status==='called'&&!payload.new?.acknowledged_at)showKaraokeCallAlert(payload.new)}).on('postgres_changes',{event:'*',schema:'public',table:'karaoke_ratings'},()=>loadKaraokeState()).subscribe(status=>{if(status==='SUBSCRIBED')setConnection(true,'Conectado en vivo');if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))setConnection(false,'Reconectando…')});startCoreRealtimeFallback();if(session)await loadOwnedEvents();renderEventManager();await loadVisitorAnalytics();await loadSmartRanking();await loadGameLeaderboard();await loadPartyFinalState();await syncProjectedPhoto();await syncProjectedGreeting();await syncProjectedKaraoke();await loadKaraokeState();await loadMusicDedications();renderNotificationCenter();
 
@@ -1552,7 +1591,7 @@ if(screenModeActive){
   renderPartyScene();
 }
 }
-function handleEventRealtime(payload){syncProjectedPhoto();syncProjectedGreeting();syncProjectedKaraoke();projectorState.featured_request_id=payload.new.featured_request_id||null;syncDedicationControl();renderScreenMode()}
+function handleEventRealtime(payload){if(currentEvent&&payload?.new&&('hub_options' in payload.new)){currentEvent.hub_options=payload.new.hub_options;try{window.PIDE_TU_TEMA_HUB_REFRESH?.()}catch{}}syncProjectedPhoto();syncProjectedGreeting();syncProjectedKaraoke();projectorState.featured_request_id=payload.new.featured_request_id||null;syncDedicationControl();renderScreenMode()}
 async function setProjectedDedication(requestId){if(!session||!eventId)return;const {error}=await db.rpc('set_featured_dedication',{p_event_id:eventId,p_request_id:requestId||null});if(error){toast('No se pudo actualizar la pantalla',error.message,'error');return}projectorState.featured_request_id=requestId||null;syncDedicationControl();renderScreenMode();toast(requestId?'💬 Dedicatoria enviada a pantalla':'↩ Pantalla volvió a Sonando ahora','Actualización realizada','success')}
 // ===== V5.0.5 PANTALLA FIESTA =====
 const partyScreen={scenes:['now','top','now','active','now','participation','now','qr'],index:0,auto:true,timer:null,seconds:12,renderSeq:0};

@@ -1,0 +1,70 @@
+/* V5.52 · Paquete Express + Control del Hub */
+
+.v549-hub-grid button[hidden] { display: none !important; }
+
+.v549-hub-grid button.v552-featured {
+  grid-column: 1 / -1;
+  border-color: rgba(250,204,21,.7);
+  background: linear-gradient(145deg, rgba(250,204,21,.25), rgba(22,16,42,.94));
+}
+
+.v551-express textarea,
+.v551-express > input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+
+.v552-search-one { grid-template-columns: 1fr; }
+
+.v552-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.v552-chips button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.06);
+  color: inherit;
+  font-size: 12px;
+}
+
+.v552-chips button.active {
+  background: rgba(139,92,246,.35);
+  border-color: rgba(139,92,246,.8);
+}
+
+.v552-usage { font-size: 12px; color: rgba(255,255,255,.7); }
+
+.v552-flash { animation: v552flash 1.4s ease 2; }
+
+@keyframes v552flash {
+  50% { box-shadow: 0 0 0 4px rgba(139,92,246,.75); }
+}
+
+/* Panel DJ */
+.v552-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.v552-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.v552-toggles label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.06);
+  cursor: pointer;
+}
+
+.v552-mode { margin-bottom: 10px; font-size: 13px; }
