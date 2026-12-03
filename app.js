@@ -1330,6 +1330,23 @@ Object.assign(window.PIDE_TU_TEMA_EXPRESS,{
  }
 });
 
+
+/* ===== V5.54 BANDEJA UNICA DE MODERACION ===== */
+window.PIDE_TU_TEMA_INBOX={
+ isDj:()=>!!session&&!!eventId,
+ eventId:()=>eventId,
+ async refresh(){await Promise.allSettled([loadPartyPhotos(),loadPartyGreetings(),loadMusicDedications()])},
+ pending:()=>({
+  photos:partyPhotoState.pending||[],
+  greetings:greetingState.pending||[],
+  dedications:(dedicationState.items||[]).filter(x=>x.status==='pending')
+ }),
+ signPhoto:p=>signedPartyPhoto(p),
+ photo:{approve:id=>moderatePartyPhoto(id,'approved'),reject:id=>moderatePartyPhoto(id,'rejected'),project:id=>projectPartyPhoto(id)},
+ greeting:{approve:id=>moderatePartyGreeting(id,'approved'),reject:id=>moderatePartyGreeting(id,'rejected'),project:id=>projectPartyGreeting(id)},
+ dedication:{approve:id=>manageMusicDedication(id,'approved'),reject:id=>manageMusicDedication(id,'rejected'),project:id=>manageMusicDedication(id,'project')}
+};
+
 function mySongsStorageKey(){return `pide_tu_tema_my_songs:${currentEvent?.slug||eventId||cfg.EVENT_SLUG||'event'}`}
 function getMySongIds(){try{const value=JSON.parse(localStorage.getItem(mySongsStorageKey())||'[]');return Array.isArray(value)?value.filter(x=>typeof x==='string'):[]}catch{return[]}}
 function saveMySongId(id){if(!id)return;const ids=getMySongIds();if(!ids.includes(id)){ids.push(id);localStorage.setItem(mySongsStorageKey(),JSON.stringify(ids.slice(-50)))}}
