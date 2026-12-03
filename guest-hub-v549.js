@@ -166,6 +166,7 @@
 
   const host551 = () => document.getElementById('mobileQuickContent');
 
+  window.PIDE_TU_TEMA_OPEN_EXPRESS = () => renderExpress551();
   function renderExpress551() {
     const api = window.PIDE_TU_TEMA_EXPRESS;
     const host = host551();
@@ -330,3 +331,11 @@
     renderExpress551();
   }, true);
 })();
+
+
+/* ===== V5.58.1 · Barra inferior 🎵 Pedir usa Modo Express ===== */
+window.addEventListener('click', e => {
+  if (!e.target.closest('#mobileBottomNav [data-mobile-target="requestForm"]')) return;
+  // app.js abre la hoja; luego reemplazamos su contenido por el Modo Express
+  setTimeout(() => window.PIDE_TU_TEMA_OPEN_EXPRESS?.(), 0);
+}, true);
