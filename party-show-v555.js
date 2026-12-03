@@ -89,7 +89,7 @@
 
   window.addEventListener('click', async e => {
     const b = e.target.closest('[data-v554="project"]');
-    if (!b || !isDj()) return;
+    if (!b || !isDj() || window.__V5582) return;
     const kind = b.dataset.k;
     const v = await visitorOf(kind, b.dataset.id); // se lee antes de que la bandeja se refresque
     if (!v) { console.warn('V5.55: el contenido no trae visitor_id; no se avisará al invitado.'); return; }

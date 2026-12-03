@@ -59,7 +59,7 @@
 
   window.addEventListener('click', e => {
     const b = e.target.closest('[data-v554="project"]');
-    if (!b || !isDj()) return;
+    if (!b || !isDj() || window.__V5582) return;
     const kind = b.dataset.k;
     const v = visitorOf(kind, b.dataset.id); // se lee antes de que la bandeja se refresque
     if (!v) return;
