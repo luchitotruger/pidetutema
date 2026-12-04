@@ -5,30 +5,55 @@
    2) 👋 ¿Cómo te llamamos?     → nombre opcional. Si no lo pone, recibe
                                   un nombre divertido (🎲 puede cambiarlo).
    3) ✨ Hub del invitado        → saluda por su nombre ("Hola, Batman 👋").
-   La barra inferior se mantiene. Usa la identidad existente
-   (saveGuestIdentity) → sin cambios en app.js ni en la base de datos.
+   V5.66.1 · 50 nombres divertidos, ÚNICOS por evento (reserva en Supabase:
+            claim_funny_name_v5661). Requiere v5661_nombres_unicos.sql.
+   No modifica app.js.
    ===================================================================== */
 (() => {
   const $ = id => document.getElementById(id);
   const api = () => window.PIDE_TU_TEMA_EXPRESS || {};
+  const db = () => window.__PTT_DB;
   const ev = () => window.PIDE_TU_TEMA_BRIDGE?.getEventId?.() || null;
+  const me = () => window.PIDE_TU_TEMA_BRIDGE?.getVisitorToken?.() || null;
   const isDj = () => !!api().isDj?.();
   const params = new URLSearchParams(location.search);
   const isScreen = params.get('modo') === 'pantalla';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // Nombres divertidos (edítalos libremente)
+  // 50 nombres divertidos (edítalos libremente; máx. 30 caracteres c/u)
   const FUNNY = [
-    '😎 El Sexy Incógnito', '🔥 Seductor 69', '🦇 Batman', '🦸 Superman',
-    '🕺 Rey de la Pista', '💃 Reina del Perreo', '🥷 Ninja Fiestero', '🦄 Unicornio Bailarín',
-    '🕶️ Agente Secreto', '🍕 Pizza Sabrosa', '🦖 Dino Bailador', '🎤 Cantante en la Ducha',
-    '🍹 Pisco Sour', '👑 Príncipe Misterioso', '🐔 Pollito Fiestero', '🌮 Taco Loco',
-    '🧙 Mago del Ritmo', '🐼 Panda Fiestero', '🚀 Astronauta Perdido', '🦊 Zorro Elegante'
+    '😎 El Sexy Incógnito', '🦇 Batman', '🦸 Superman', '🕷️ Spiderman', '🦸‍♀️ Mujer Maravilla',
+    '🕺 Rey de la Pista', '💃 Reina del Perreo', '🥷 Ninja Fiestero', '🦄 Unicornio Bailarín', '🕶️ Agente Secreto',
+    '🍕 Pizza Sabrosa', '🦖 Dino Bailador', '🎤 Cantante de Ducha', '🍹 Pisco Sour', '👑 Príncipe Misterioso',
+    '👸 Princesa del Ritmo', '🐔 Pollito Fiestero', '🌮 Taco Loco', '🧙 Mago del Ritmo', '🐼 Panda Fiestero',
+    '🚀 Astronauta Perdido', '🦊 Zorro Elegante', '🍟 Papa Frita', '🌶️ Ají Picante', '🥑 Palta Feliz',
+    '🦩 Flamenco Fashion', '🐧 Pingüino Cumbiero', '🦁 León de la Pista', '🐙 Pulpo Abrazador', '🦥 Perezoso Bailarín',
+    '🤠 Vaquero Urbano', '🧛 Conde Fiestula', '👽 Marciano Fiestero', '🤖 Robot Bailarín', '🧜 Sirena Misteriosa',
+    '🏴‍☠️ Pirata del Ritmo', '🎩 Caballero Elegante', '💎 Diamante Brillante', '🌟 Estrella Fugaz', '🔥 Fuego Cruzado',
+    '⚡ Rayo Veloz', '🎸 Rockero Retirado', '🥁 Tambor Loco', '🍰 Torta Golosa', '🍦 Helado Derretido',
+    '🍾 Champaña Burbujas', '🎯 Tirador Certero', '🧃 Jugo de Fiesta', '🛸 Ovni Misterioso', '🏆 Campeón del Baile'
   ];
-  const randomName = (avoid = '') => {
-    const list = FUNNY.filter(n => n !== avoid);
-    return list[Math.floor(Math.random() * list.length)];
-  };
+
+  const shuffled = (avoid = '') => FUNNY.filter(n => n !== avoid).sort(() => Math.random() - 0.5);
+  const localRandom = (avoid = '') => shuffled(avoid)[0];
+
+  // Pide al servidor un nombre que nadie más use en este evento
+  async function claimName(reroll, avoid = '') {
+    try {
+      const { data, error } = await db().rpc('claim_funny_name_v5661', {
+        p_event_id: ev(), p_visitor_id: me(), p_candidates: shuffled(avoid), p_reroll: !!reroll
+      });
+      if (error || !data?.ok || !data.name) throw new Error(error?.message || data?.error || 'sin nombre');
+      return data.name;
+    } catch (e) {
+      console.warn('V5.66.1: reserva no disponible, nombre local:', e?.message);
+      return localRandom(avoid);
+    }
+  }
+
+  async function releaseName() {
+    try { await db().rpc('release_funny_name_v5661', { p_event_id: ev(), p_visitor_id: me() }); } catch {}
+  }
 
   const doneKey = () => `ptt_v566_named:${ev()}`;
   const currentName = () => api().getGuestName?.() || '';
@@ -38,7 +63,7 @@
     const list = $('publicEventList');
     const landing = $('publicEventLanding');
     if (!list || !landing || landing.hidden) return;
-    if (sessionStorage.getItem('ptt_v566_autoentered')) return; // solo una vez por sesión
+    if (sessionStorage.getItem('ptt_v566_autoentered')) return;
     const buttons = list.querySelectorAll('[data-public-event]');
     if (buttons.length === 1) {
       sessionStorage.setItem('ptt_v566_autoentered', '1');
@@ -52,7 +77,7 @@
     const btn = $('saveGuestNickname');
     if (input && btn) {
       input.value = name.slice(0, 30);
-      btn.click(); // guarda en localStorage + Supabase con la identidad existente
+      btn.click(); // identidad existente: localStorage + Supabase
     } else {
       console.warn('V5.66: no se encontró el formulario de identidad.');
     }
@@ -62,7 +87,6 @@
   function closeOverlay() {
     $('v566Overlay')?.remove();
     document.body.classList.remove('v566-open');
-    // Mostrar el Hub
     setTimeout(() => {
       const sheet = $('mobileQuickSheet');
       if (!sheet || sheet.hidden) $('mobileContextAction')?.click();
@@ -92,14 +116,24 @@
     const input = $('v566Name');
     setTimeout(() => input?.focus(), 250);
 
-    o.querySelector('[data-v566-go]').onclick = () => {
+    const go = o.querySelector('[data-v566-go]');
+    go.onclick = async () => {
       const name = input.value.trim();
-      if (!name) { reveal(randomName()); return; }
+      if (!name) { incognito(false); return; }
+      await releaseName(); // libera un nombre divertido reservado antes
       saveName(name);
       closeOverlay();
     };
-    input.onkeydown = e => { if (e.key === 'Enter') o.querySelector('[data-v566-go]').click(); };
-    o.querySelector('[data-v566-skip]').onclick = () => reveal(randomName());
+    input.onkeydown = e => { if (e.key === 'Enter') go.click(); };
+    o.querySelector('[data-v566-skip]').onclick = () => incognito(false);
+  }
+
+  async function incognito(reroll, previous = '') {
+    const card = $('v566Overlay')?.querySelector('.v566-card');
+    if (!card) return;
+    card.innerHTML = `<small>🕶️ MODO INCÓGNITO</small><h1>Buscando tu nombre secreto…</h1><div class="v566-funny v566-loading">🎲</div>`;
+    const name = await claimName(reroll, previous);
+    reveal(name);
   }
 
   function reveal(name) {
@@ -109,20 +143,20 @@
       <small>🕶️ MODO INCÓGNITO</small>
       <h1>Esta noche serás…</h1>
       <div class="v566-funny">${esc(name)}</div>
-      <p>Así aparecerás en la fiesta. ¡Nadie sabrá que eres tú! 🤫</p>
+      <p>Nombre único en esta fiesta. ¡Nadie sabrá que eres tú! 🤫</p>
       <button type="button" class="primary v566-go" data-v566-ok>🎉 ¡ME GUSTA, ENTRAR!</button>
       <button type="button" class="v566-skip" data-v566-again>🎲 Darme otro nombre</button>
       <button type="button" class="v566-skip" data-v566-back>✍️ Mejor escribo mi nombre</button>`;
     try { navigator.vibrate?.(40); } catch {}
     card.querySelector('[data-v566-ok]').onclick = () => { saveName(name); closeOverlay(); };
-    card.querySelector('[data-v566-again]').onclick = () => reveal(randomName(name));
+    card.querySelector('[data-v566-again]').onclick = () => incognito(true, name);
     card.querySelector('[data-v566-back]').onclick = () => { $('v566Overlay')?.remove(); showOverlay(false); };
   }
 
   function needsName() {
     if (isScreen || isDj() || !ev()) return false;
     if (localStorage.getItem(doneKey())) return false;
-    if (currentName()) { localStorage.setItem(doneKey(), '1'); return false; } // ya tenía nombre
+    if (currentName()) { localStorage.setItem(doneKey(), '1'); return false; }
     return true;
   }
 
@@ -156,7 +190,7 @@
       autoEnterSingleEvent();
       if (needsName()) showOverlay(false);
     }, 600);
-    setTimeout(() => clearInterval(t), 20000); // solo durante la entrada
+    setTimeout(() => clearInterval(t), 20000);
     setInterval(paintHello, 3000);
   }
 
