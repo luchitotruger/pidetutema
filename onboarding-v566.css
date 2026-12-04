@@ -1,0 +1,74 @@
+/* V5.66 · Nueva secuencia de entrada */
+body.v566-open { overflow: hidden; }
+
+.v566-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at top, rgba(124,58,237,.97), rgba(8,3,20,.99));
+  color: #fff;
+  animation: v566in .35s ease-out;
+}
+
+.v566-card {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+  text-align: center;
+}
+.v566-card small { color: #facc15; font-weight: 900; letter-spacing: .06em; }
+.v566-card h1 { margin: 0; font-size: 30px; line-height: 1.15; }
+.v566-card p { margin: 0; opacity: .8; }
+.v566-card input {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 2px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  font-size: 20px;
+  text-align: center;
+}
+.v566-go { min-height: 56px; font-size: 18px; }
+.v566-skip {
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,.75);
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.v566-funny {
+  padding: 18px;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #facc15, #f472b6);
+  color: #1a0b2e;
+  font-size: 28px;
+  font-weight: 900;
+  animation: v566pop .5s ease-out;
+}
+
+/* Saludo en el Hub */
+.v566-hello {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.07);
+  font-size: 16px;
+}
+.v566-hello button {
+  border: 0;
+  background: transparent;
+  color: #d8b4fe;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes v566in { from { opacity: 0; } }
+@keyframes v566pop { from { transform: scale(.6) rotate(-6deg); opacity: 0; } }
