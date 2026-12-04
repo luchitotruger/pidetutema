@@ -1,0 +1,130 @@
+/* V5.67 · Invitado simple + Mi noche */
+
+/* Ocultar la página larga (solo invitado, vista simple) */
+body.v567-on #guest > :not(.v567-path):not(.v567-focus):not(.v567-keep),
+body.v567-on #guest .v567-path > :not(.v567-path):not(.v567-focus):not(.v567-keep),
+body.v567-on #v548Hub:not(.v567-path):not(.v567-focus),
+body.v567-on #v548Hub.v567-path > :not(.v567-path):not(.v567-focus),
+body.v567-on #v548Hub .v567-path > :not(.v567-path):not(.v567-focus) {
+  display: none !important;
+}
+body.v567-on.v567-focusing #v567Home { display: none !important; }
+body.v567-on #guest { padding-bottom: 110px; }
+body.v567-on.v567-focusing #guest { padding-top: 64px; }
+#v567Home:not(.v567-keep) { display: none; }
+
+/* 🏠 Inicio */
+.v567-home {
+  display: grid;
+  gap: 12px;
+  margin: 12px auto;
+  max-width: 520px;
+  padding: 26px 18px;
+  border-radius: 24px;
+  background: radial-gradient(circle at top, rgba(124,58,237,.35), rgba(20,13,38,.9));
+  border: 1px solid rgba(255,255,255,.1);
+  text-align: center;
+}
+.v567-home small { color: #facc15; font-weight: 900; letter-spacing: .08em; }
+.v567-home h1 { margin: 0; font-size: 30px; }
+.v567-home p { margin: 0; opacity: .8; }
+.v567-big { min-height: 64px; font-size: 19px; }
+
+.v567-night-btn {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 4px;
+  border-radius: 16px;
+  border: 1px solid rgba(250,204,21,.5);
+  background: rgba(250,204,21,.1);
+  color: inherit;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* ⚡ En vivo */
+.v567-live { display: grid; gap: 8px; margin: 4px 0 12px; text-align: left; }
+.v567-live small { color: #f87171; font-weight: 900; letter-spacing: .06em; animation: v567blink 1.4s infinite; }
+.v567-live div { display: flex; flex-wrap: wrap; gap: 8px; }
+.v567-live button {
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(248,113,113,.6);
+  background: rgba(239,68,68,.15);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+@keyframes v567blink { 50% { opacity: .5; } }
+
+/* Barra Volver */
+.v567-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 2147481000;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(10,5,24,.96);
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  backdrop-filter: blur(8px);
+}
+.v567-bar[hidden] { display: none; }
+.v567-bar button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255,255,255,.1);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v567-bar [data-v567-back-hub] { background: linear-gradient(90deg, #7c3aed, #db2777); }
+
+/* ⭐ Mi noche */
+.v567-night { display: grid; gap: 12px; }
+.v567-me {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(250,204,21,.18), rgba(124,58,237,.25));
+}
+.v567-me > span { font-size: 36px; }
+.v567-me b { display: block; font-size: 18px; }
+.v567-me small { opacity: .8; }
+.v567-me strong { font-size: 20px; color: #facc15; }
+.v567-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.v567-kpis article { padding: 10px 4px; border-radius: 12px; background: rgba(255,255,255,.07); text-align: center; }
+.v567-kpis b { display: block; font-size: 18px; }
+.v567-kpis small { font-size: 10px; opacity: .75; }
+.v567-night h3 { margin: 4px 0 0; font-size: 15px; }
+.v567-songs { display: grid; gap: 6px; }
+.v567-songs > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.06);
+}
+.v567-songs b, .v567-songs small { display: block; }
+.v567-songs small { opacity: .7; font-size: 11px; }
+.v567-songs em { font-style: normal; font-size: 12px; white-space: nowrap; }
+.v567-empty { margin: 0; opacity: .75; }
+.v567-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.v567-links button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255,255,255,.09);
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
