@@ -1,0 +1,54 @@
+/* V5.64 · Modo Postre */
+
+/* 🎛️ Panel DJ */
+.v564-panel { border: 1px solid rgba(244,114,182,.5); }
+.v564-min { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; font-weight: 700; }
+.v564-min input { width: 80px; min-height: 42px; text-align: center; font-size: 18px; font-weight: 800; }
+.v564-actions { display: grid; gap: 8px; }
+.v564-actions [hidden] { display: none; }
+.v564-status { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.25); font-weight: 800; }
+
+/* 📺 Pantalla: franja de la ronda */
+.v564-strip {
+  position: fixed;
+  top: 2vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147482900;
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  padding: 1.2vh 2.4vw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(219,39,119,.95), rgba(124,58,237,.95));
+  color: #fff;
+  font-size: clamp(16px, 2vw, 34px);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.v564-strip[hidden] { display: none; }
+.v564-strip b { font-variant-numeric: tabular-nums; color: #fde047; }
+.v564-strip em { font-style: normal; opacity: .9; font-weight: 700; }
+
+/* 📺 Pantalla: anuncio del ganador */
+.v564-winner {
+  position: fixed;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147482900;
+  display: grid;
+  gap: .6vh;
+  padding: 2vh 4vw;
+  border-radius: 28px;
+  background: linear-gradient(145deg, #facc15, #f59e0b);
+  color: #1a1200;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  animation: v564win 1.2s ease-in-out infinite;
+}
+.v564-winner[hidden] { display: none; }
+.v564-winner small { font-size: clamp(22px, 3.2vw, 56px); font-weight: 900; }
+.v564-winner b { font-size: clamp(16px, 2vw, 34px); }
+@keyframes v564win { 50% { transform: translateX(-50%) scale(1.05); } }
