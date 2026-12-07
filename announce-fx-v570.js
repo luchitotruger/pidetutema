@@ -1,8 +1,10 @@
 'use strict';
 /* =====================================================================
    V5.70 · 📣 AVISO DJ CON PIROTECNIA
-   V5.70.1 · Se dispara en CADA aviso (aunque el texto se repita o el
-             aviso anterior siga en pantalla) y encola avisos seguidos.
+   V5.70.1 · Se dispara en CADA aviso y encola avisos seguidos.
+   V5.70.2 · Respaldo: consulta los avisos cada pocos segundos (el tiempo
+             real no siempre llega a la página abierta) y los muestra
+             también en la Pantalla Fiesta, incluso en pantalla completa.
    1) Intro: "📣 ¡ATENCIÓN! Se viene un mensaje importante" + 3·2·1
       con vibración.
    2) Explosión de fuegos artificiales y aparece el mensaje real.
@@ -13,19 +15,20 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const vib = p => { try { navigator.vibrate?.(p); } catch {} };
+  const host = () => document.fullscreenElement || document.body;
   const soundOn = () => localStorage.getItem('ptt_v569_sound') === '1';
 
   /* ---------- 🎆 Fuegos artificiales (canvas) ---------- */
   let canvas, cx, parts = [], raf = null, until = 0;
   const COLORS = ['#facc15', '#f472b6', '#22d3ee', '#a3e635', '#fb923c', '#c084fc', '#ffffff'];
 
-  function ensureCanvas(host) {
+  function ensureCanvas(h) {
     if (!canvas) {
       canvas = document.createElement('canvas');
       canvas.className = 'v570-canvas';
       cx = canvas.getContext('2d');
     }
-    if (canvas.parentNode !== host) host.appendChild(canvas);
+    if (canvas.parentNode !== h) h.appendChild(canvas);
     canvas.width = innerWidth * devicePixelRatio;
     canvas.height = innerHeight * devicePixelRatio;
     cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
@@ -69,9 +72,9 @@
     else { raf = null; cx.clearRect(0, 0, innerWidth, innerHeight); canvas.remove(); }
   }
 
-  function fireworks(host, ms) {
+  function fireworks(h, ms) {
     if (reduced()) return;
-    ensureCanvas(host);
+    ensureCanvas(h);
     until = Math.max(until, Date.now() + ms);
     for (let i = 0; i < 4; i++) setTimeout(() => burst(innerWidth * (.2 + Math.random() * .6), innerHeight * (.2 + Math.random() * .3), 90), i * 180);
     if (!raf) raf = requestAnimationFrame(frame);
@@ -120,7 +123,7 @@
           <div class="v570-count">3</div>
           <p>📱 Mira tu celular · 👀 Mira la pantalla</p>
         </div>`;
-      document.body.appendChild(o);
+      host().appendChild(o);
       vib([200, 100, 200]);
 
       const n = o.querySelector('.v570-count');
@@ -133,7 +136,7 @@
       }
 
       vib([80, 60, 80, 60, 400]);
-      fireworks(document.body, 6000);
+      fireworks(host(), 6000);
       o.classList.add('v570-boom');
       await wait(450);
       o.remove();
@@ -142,22 +145,19 @@
       card?.classList.add('v570-card');
       setTimeout(() => overlay.classList.remove('v570-reveal'), 1500);
     } finally {
+      overlay.classList.remove('v570-hold'); // nunca dejar la tarjeta oculta
       document.body.classList.remove('v570-open');
       playing = false;
     }
   }
 
-  /* ---------- Detectar CADA aviso (V5.70.1) ----------
-     showAnnouncement() siempre reescribe el texto del mensaje, aunque sea
-     igual o aunque el aviso anterior siga visible. Escuchamos ese cambio
-     y también cuando el overlay se muestra. Avisos durante la intro
-     quedan en cola. */
+  /* ---------- Detectar CADA aviso (V5.70.1) ---------- */
   let lastFire = 0;
   let queued = false;
 
   async function trigger(ov) {
     if (ov.hidden) return;
-    if (Date.now() - lastFire < 300) return;    // mismo aviso detectado dos veces
+    if (Date.now() - lastFire < 300) return;   // mismo aviso detectado dos veces
     if (playing) { queued = true; return; }
     lastFire = Date.now();
     await intro(ov);
@@ -177,7 +177,7 @@
 
     new MutationObserver(() => {
       if (!(msg.textContent || '').trim()) return;
-      setTimeout(() => trigger(ov), 30);         // espera a que se quite "hidden"
+      setTimeout(() => trigger(ov), 30);
     }).observe(msg, { childList: true, characterData: true, subtree: true });
 
     if (!ov.hidden) trigger(ov);
@@ -185,6 +185,49 @@
 
   setInterval(watch, 1000);
   watch();
+
+  /* ---------- V5.70.2 · Respaldo de avisos ----------
+     Usa showAnnouncement() de app.js, que comparte announcementState:
+     no hay duplicados y "Entendido", duración y "visto" funcionan igual. */
+  const params = new URLSearchParams(location.search);
+  const isScreen = () => params.get('modo') === 'pantalla' ||
+    (typeof screenModeActive !== 'undefined' && screenModeActive);
+  const hasSession = () => typeof session !== 'undefined' && !!session;
+
+  function moveToFullscreen() {
+    const ov = $('announcementOverlay');
+    const fs = document.fullscreenElement;
+    if (ov && fs && ov.parentNode !== fs) fs.appendChild(ov);
+    if (ov && !fs && ov.parentNode !== document.body) document.body.appendChild(ov);
+  }
+  document.addEventListener('fullscreenchange', moveToFullscreen);
+
+  let busy = false;
+  async function pollAnnouncements() {
+    if (busy || document.visibilityState !== 'visible') return;
+    if (hasSession() && !isScreen()) return;          // Panel DJ: no muestra avisos
+    if (typeof showAnnouncement !== 'function' || typeof announcementState === 'undefined') return;
+    const db = window.__PTT_DB, b = window.PIDE_TU_TEMA_BRIDGE;
+    const ev = b?.getEventId?.(), vis = b?.getVisitorToken?.();
+    if (!db || !ev) return;
+    busy = true;
+    try {
+      const { data, error } = await db.rpc('get_announcements_v523', { p_event_id: ev, p_visitor_id: vis });
+      const a = data?.active;
+      if (!error && a && a.id !== announcementState.shownId) {
+        moveToFullscreen();
+        showAnnouncement(a);
+      }
+    } catch (e) {
+      console.warn('V5.70.2:', e?.message);
+    } finally {
+      busy = false;
+    }
+  }
+
+  setInterval(pollAnnouncements, isScreen() ? 4000 : 6000);
+  document.addEventListener('visibilitychange', pollAnnouncements);
+  setTimeout(pollAnnouncements, 2500);
 
   window.PIDE_TU_TEMA_ANNOUNCE_FX = () => {
     const ov = $('announcementOverlay');
