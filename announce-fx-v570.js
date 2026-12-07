@@ -1,14 +1,11 @@
 'use strict';
 /* =====================================================================
    V5.70 · 📣 AVISO DJ CON PIROTECNIA
-   Cuando llega un "Aviso del DJ" (announcementOverlay):
-   1) Intro a pantalla completa: "📣 ¡ATENCIÓN! Se viene un mensaje
-      importante" + cuenta regresiva 3·2·1 + vibración en cada número.
-   2) Explosión de fuegos artificiales y aparece el mensaje real
-      (la tarjeta existente, con su botón de confirmar).
-   3) Fuegos artificiales siguen unos segundos detrás del mensaje.
-   Funciona en celulares y en la Pantalla Fiesta. Vibración: Android
-   (iPhone no permite vibrar desde la web).
+   V5.70.1 · Se dispara en CADA aviso (aunque el texto se repita o el
+             aviso anterior siga en pantalla) y encola avisos seguidos.
+   1) Intro: "📣 ¡ATENCIÓN! Se viene un mensaje importante" + 3·2·1
+      con vibración.
+   2) Explosión de fuegos artificiales y aparece el mensaje real.
    No modifica app.js ni la base de datos.
    ===================================================================== */
 (() => {
@@ -80,7 +77,7 @@
     if (!raf) raf = requestAnimationFrame(frame);
   }
 
-  /* ---------- 🔈 Sonidos opcionales (mismo interruptor de V5.69) ---------- */
+  /* ---------- 🔈 Sonidos opcionales (interruptor de V5.69) ---------- */
   let ac = null;
   const ctx = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); return ac; } catch { return null; } };
   function beep(f, d = .15) {
@@ -103,12 +100,13 @@
   let playing = false;
 
   async function intro(overlay) {
-    if (playing) return;
     playing = true;
     try {
       const card = $('announcementCard');
-      overlay.classList.add('v570-hold');           // oculta la tarjeta real mientras dura la intro
+      card?.classList.remove('v570-card');
+      overlay.classList.add('v570-hold');
       document.body.classList.add('v570-open');
+      $('v570Intro')?.remove();
 
       const o = document.createElement('section');
       o.id = 'v570Intro';
@@ -134,7 +132,6 @@
         await wait(reduced() ? 300 : 800);
       }
 
-      // 💥 Revelar
       vib([80, 60, 80, 60, 400]);
       fireworks(document.body, 6000);
       o.classList.add('v570-boom');
@@ -150,25 +147,47 @@
     }
   }
 
-  /* ---------- Detectar cuando aparece un aviso ---------- */
-  let lastMsg = '';
+  /* ---------- Detectar CADA aviso (V5.70.1) ----------
+     showAnnouncement() siempre reescribe el texto del mensaje, aunque sea
+     igual o aunque el aviso anterior siga visible. Escuchamos ese cambio
+     y también cuando el overlay se muestra. Avisos durante la intro
+     quedan en cola. */
+  let lastFire = 0;
+  let queued = false;
+
+  async function trigger(ov) {
+    if (ov.hidden) return;
+    if (Date.now() - lastFire < 300) return;    // mismo aviso detectado dos veces
+    if (playing) { queued = true; return; }
+    lastFire = Date.now();
+    await intro(ov);
+    if (queued) { queued = false; lastFire = 0; trigger(ov); }
+  }
+
   function watch() {
     const ov = $('announcementOverlay');
-    if (!ov || ov.dataset.v570) return;
-    ov.dataset.v570 = '1';
-    const check = () => {
+    const msg = $('announcementOverlayMessage');
+    if (!ov || !msg || ov.dataset.v5701) return;
+    ov.dataset.v5701 = '1';
+
+    new MutationObserver(() => {
       if (ov.hidden) { $('announcementCard')?.classList.remove('v570-card'); return; }
-      const msg = ($('announcementOverlayMessage')?.textContent || '').trim();
-      if (!msg || msg === lastMsg) return;
-      lastMsg = msg;
-      intro(ov);
-    };
-    new MutationObserver(check).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
-    check();
+      trigger(ov);
+    }).observe(ov, { attributes: true, attributeFilter: ['hidden'] });
+
+    new MutationObserver(() => {
+      if (!(msg.textContent || '').trim()) return;
+      setTimeout(() => trigger(ov), 30);         // espera a que se quite "hidden"
+    }).observe(msg, { childList: true, characterData: true, subtree: true });
+
+    if (!ov.hidden) trigger(ov);
   }
 
   setInterval(watch, 1000);
   watch();
 
-  window.PIDE_TU_TEMA_ANNOUNCE_FX = () => { const ov = $('announcementOverlay'); if (ov) { lastMsg = ''; intro(ov); } };
+  window.PIDE_TU_TEMA_ANNOUNCE_FX = () => {
+    const ov = $('announcementOverlay');
+    if (ov) { ov.hidden = false; lastFire = 0; trigger(ov); }
+  };
 })();
