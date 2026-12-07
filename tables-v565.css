@@ -1,0 +1,72 @@
+/* V5.65 · Mesa vs Mesa */
+
+/* 📱 Selector de mesa */
+.v565-pick {
+  position: fixed; inset: 0; z-index: 2147483200;
+  display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(circle at top, rgba(219,39,119,.95), rgba(8,3,20,.99));
+  color: #fff;
+}
+.v565-card { display: grid; gap: 12px; width: min(440px, 100%); text-align: center; }
+.v565-card small { color: #facc15; font-weight: 900; letter-spacing: .06em; }
+.v565-card h1 { margin: 0; font-size: 30px; }
+.v565-card p { margin: 0; opacity: .85; }
+.v565-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 50vh; overflow: auto; }
+.v565-grid button {
+  min-height: 54px; border: 0; border-radius: 14px;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 20px; font-weight: 900; cursor: pointer;
+}
+.v565-grid button.on, .v565-grid button:active { background: #facc15; color: #1a0b2e; }
+
+.v565-badge {
+  display: block; width: 100%; margin: 0 0 10px; padding: 12px;
+  border-radius: 14px; border: 1px solid rgba(244,114,182,.6);
+  background: rgba(244,114,182,.14); color: inherit; font-weight: 800; cursor: pointer;
+}
+.v565-badge small { opacity: .65; font-weight: 600; margin-left: 6px; }
+
+/* 📺 Pantalla */
+.v565-screen {
+  position: fixed; inset: 0; z-index: 2147482700;
+  display: grid; place-items: center;
+  background: radial-gradient(circle, rgba(76,29,149,.97), rgba(5,2,11,.99)); color: #fff;
+  animation: v565in .5s ease-out;
+}
+.v565-screen[hidden], .v565-toast[hidden] { display: none; }
+.v565-rank, .v565-win { display: grid; gap: 1.6vh; width: min(1100px, 88vw); text-align: center; }
+.v565-rank small, .v565-win small { color: #facc15; font-weight: 900; letter-spacing: .1em; font-size: clamp(16px, 2.2vw, 36px); }
+.v565-rank h2 { margin: 0 0 1vh; font-size: clamp(32px, 5vw, 80px); }
+.v565-rank p { margin: 1vh 0 0; font-size: clamp(16px, 2vw, 32px); color: #d8b4fe; }
+.v565-row {
+  display: grid; grid-template-columns: 8vw 16vw 1fr 14vw; align-items: center; gap: 1.5vw;
+  font-size: clamp(20px, 3vw, 52px); font-weight: 900; text-align: left;
+}
+.v565-row i { height: 3vh; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+.v565-row em { display: block; height: 100%; background: linear-gradient(90deg, #db2777, #facc15); animation: v565bar 1.2s ease-out; }
+.v565-row strong { text-align: right; color: #fde047; }
+.v565-win h2 { margin: 0; font-size: clamp(60px, 12vw, 200px); color: #facc15; animation: v565pulse 1.2s ease-in-out infinite; }
+.v565-win p { margin: 0; font-size: clamp(20px, 3vw, 48px); }
+.v565-toast {
+  position: fixed; top: 3vh; left: 50%; transform: translateX(-50%); z-index: 2147482950;
+  padding: 1.4vh 3vw; border-radius: 999px;
+  background: linear-gradient(90deg, #f97316, #db2777); color: #fff;
+  font-size: clamp(18px, 2.6vw, 44px); font-weight: 900; white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: v565in .4s ease-out;
+}
+@keyframes v565in { from { opacity: 0; transform: scale(1.05); } }
+@keyframes v565bar { from { width: 0; } }
+@keyframes v565pulse { 50% { transform: scale(1.06); } }
+
+/* 🎛️ Panel DJ */
+.v565-panel { border: 1px solid rgba(244,114,182,.5); }
+.v565-conf { display: grid; gap: 8px; margin: 10px 0; }
+.v565-conf label { display: flex; align-items: center; gap: 8px; }
+.v565-conf input[type=number] { width: 80px; min-height: 40px; text-align: center; font-weight: 800; }
+.v565-djlist { display: grid; gap: 6px; margin: 10px 0; }
+.v565-djlist > div {
+  display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.06);
+}
+.v565-djlist small { opacity: .7; }
+.v565-djlist strong { color: #facc15; }
+[data-v565-winner] { width: 100%; }
