@@ -1,0 +1,77 @@
+/* V5.70 · Aviso DJ con pirotecnia */
+body.v570-open { overflow: hidden; }
+
+/* La tarjeta real espera mientras dura la intro */
+#announcementOverlay.v570-hold { visibility: hidden !important; }
+#announcementOverlay.v570-reveal #announcementCard { animation: v570reveal .7s cubic-bezier(.2,1.4,.4,1); }
+#announcementCard.v570-card {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 0 0 3px #facc15, 0 0 50px rgba(250,204,21,.55), 0 20px 60px rgba(0,0,0,.6) !important;
+  animation: v570glow 1.6s ease-in-out infinite;
+}
+
+/* Fuegos artificiales sobre todo */
+.v570-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2147483600;
+  pointer-events: none;
+}
+
+/* Intro */
+.v570-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483550;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #7c2d12 0%, #3b0764 45%, #050109 100%);
+  color: #fff;
+  text-align: center;
+  animation: v570in .25s ease-out, v570shake .5s ease-in-out .1s 2;
+}
+.v570-rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(rgba(250,204,21,.16) 0 10deg, transparent 10deg 20deg);
+  animation: v570spin 6s linear infinite;
+}
+.v570-box { position: relative; display: grid; gap: 12px; }
+.v570-mega { font-size: clamp(64px, 18vw, 160px); line-height: 1; animation: v570mega .5s ease-in-out infinite alternate; }
+.v570-box small { color: #facc15; font-weight: 900; letter-spacing: .14em; font-size: clamp(14px, 3.6vw, 32px); animation: v570blink .5s steps(2) infinite; }
+.v570-box h1 { margin: 0; font-size: clamp(30px, 8vw, 84px); line-height: 1.05; text-shadow: 0 0 30px rgba(244,114,182,.7); }
+.v570-box p { margin: 0; opacity: .85; font-size: clamp(14px, 3.6vw, 30px); }
+.v570-count {
+  justify-self: center;
+  width: clamp(90px, 26vw, 220px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #facc15, #f97316);
+  color: #1a0b2e;
+  font-size: clamp(56px, 16vw, 140px);
+  font-weight: 900;
+  box-shadow: 0 0 0 8px rgba(250,204,21,.3), 0 0 60px #facc15;
+}
+.v570-tick { animation: v570tick .8s ease-out; }
+.v570-boom { animation: v570boom .45s ease-in forwards; }
+
+@keyframes v570in { from { opacity: 0; } }
+@keyframes v570shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes v570spin { to { transform: rotate(360deg); } }
+@keyframes v570mega { from { transform: rotate(-12deg) scale(1); } to { transform: rotate(8deg) scale(1.15); } }
+@keyframes v570blink { 50% { opacity: .4; } }
+@keyframes v570tick { 0% { transform: scale(2.2); opacity: 0; } 40% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes v570boom { to { opacity: 0; transform: scale(1.6); filter: brightness(3); } }
+@keyframes v570reveal { 0% { transform: scale(.3) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes v570glow { 50% { box-shadow: 0 0 0 3px #f472b6, 0 0 80px rgba(244,114,182,.7), 0 20px 60px rgba(0,0,0,.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .v570-intro, .v570-intro * { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+}
