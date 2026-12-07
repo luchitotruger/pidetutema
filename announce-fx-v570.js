@@ -2,6 +2,8 @@
 /* =====================================================================
    V5.70 · 📣 AVISO DJ CON PIROTECNIA
    V5.70.1 · Se dispara en CADA aviso y encola avisos seguidos.
+   V5.70.3 · "Entendido" funciona con avisos del respaldo y la Pantalla
+             Fiesta cierra sola los avisos (máx. 25 s).
    V5.70.2 · Respaldo: consulta los avisos cada pocos segundos (el tiempo
              real no siempre llega a la página abierta) y los muestra
              también en la Pantalla Fiesta, incluso en pantalla completa.
@@ -216,6 +218,7 @@
       const a = data?.active;
       if (!error && a && a.id !== announcementState.shownId) {
         moveToFullscreen();
+        announcementState.active = a;   // necesario para que "Entendido" funcione
         showAnnouncement(a);
       }
     } catch (e) {
@@ -228,6 +231,30 @@
   setInterval(pollAnnouncements, isScreen() ? 4000 : 6000);
   document.addEventListener('visibilitychange', pollAnnouncements);
   setTimeout(pollAnnouncements, 2500);
+
+  /* ---------- V5.70.3 · Cerrar el aviso ---------- */
+  // "Entendido": si la app no logra cerrarlo (p. ej. ya confirmado), lo cerramos igual
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#ackAnnouncement')) return;
+    setTimeout(() => {
+      const ov = $('announcementOverlay');
+      if (ov && !ov.hidden) {
+        ov.hidden = true;
+        try { clearTimeout(announcementState.timer); clearTimeout(announcementState.reminder); } catch {}
+      }
+    }, 1500);
+  }, true);
+
+  // Pantalla Fiesta: nadie pulsa "Entendido" → se cierra sola
+  const SCREEN_MAX_MS = 25000;
+  let shownAt = 0;
+  setInterval(() => {
+    const ov = $('announcementOverlay');
+    if (!ov || ov.hidden) { shownAt = 0; return; }
+    if (!isScreen()) return;
+    if (!shownAt) shownAt = Date.now();
+    if (Date.now() - shownAt > SCREEN_MAX_MS && !playing) { ov.hidden = true; shownAt = 0; }
+  }, 1000);
 
   window.PIDE_TU_TEMA_ANNOUNCE_FX = () => {
     const ov = $('announcementOverlay');
