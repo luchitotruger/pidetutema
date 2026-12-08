@@ -1352,9 +1352,53 @@ function getMySongIds(){try{const value=JSON.parse(localStorage.getItem(mySongsS
 function saveMySongId(id){if(!id)return;const ids=getMySongIds();if(!ids.includes(id)){ids.push(id);localStorage.setItem(mySongsStorageKey(),JSON.stringify(ids.slice(-50)))}}
 function renderMySongs(){if(!el.mySongsCard)return;const ids=getMySongIds(),idSet=new Set(ids),mine=rows.filter(x=>idSet.has(x.id)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));el.mySongsCard.hidden=!mine.length;el.mySongsCount.textContent=mine.length;if(!mine.length){el.mySongs.innerHTML='';return}const statusIcon={pending:'⏳',accepted:'✅',next:'🔥',playing:'🔊',played:'🎉'};el.mySongs.innerHTML=mine.map((x,i)=>{const visual=x.artwork_url?`<img class="song-cover" src="${esc(x.artwork_url)}" alt="">`:`<div class="rank">${i+1}</div>`;return `<article class="song my-song ${x.status==='playing'?'playing':''}">${visual}<div class="song-info"><span class="my-marker">PEDIDA POR TI</span><b>${esc(x.title)}</b><div class="meta">${esc(x.artist||'Artista por confirmar')} · ♥ ${x.votes}</div><span class="my-song-status ${esc(x.status)}">${statusIcon[x.status]||'🎵'} ${labels[x.status]||x.status}</span></div></article>`}).join('')}
 function showGuest(){el.guest.hidden=false;el.dj.hidden=true;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view==='guest'))}
-async function openDj(){if(!configured){el.loginNotice.textContent='Completa config.js.';el.loginModal.hidden=false;return}const {data}=await db.auth.getSession();session=data.session;if(!session){el.loginModal.hidden=false;setTimeout(()=>el.loginEmail.focus(),50);return}el.guest.hidden=true;
-el.dj.hidden=false;
-el.dj.classList.toggle('dj-no-event',!currentEvent);
+async function openDj(){if(!configured){el.loginNotice.textContent='Completa config.js.';el.loginModal.hidden=false;return}const {data}=await db.auth.getSession();session=data.session;if(!session){el.loginModal.hidden=false;setTimeout(()=>el.loginEmail.focus(),50);return}const {data:djAccess,error:djError}=await db
+.from('dj_access')
+.select('role,is_active')
+.eq('user_id',session.user.id)
+.maybeSingle();
+
+if(djError||!djAccess?.is_active||
+!['admin','dj'].includes(djAccess.role)){
+ el.loginNotice.textContent='Tu cuenta no tiene acceso DJ autorizado.';
+ el.loginModal.hidden=false;
+ el.dj.hidden=true;
+ return;
+}
+
+if(currentEvent&&currentEvent.owner_id!==session.user.id){
+ el.loginNotice.textContent='No tienes autorización para administrar este evento.';
+ el.loginModal.hidden=false;
+ el.dj.hidden=true;
+ return;
+}
+
+const abrirPanelDj = ()=>{
+ el.guest.hidden=true;
+ el.dj.hidden=false;
+ el.dj.classList.toggle('dj-no-event',!currentEvent);
+};
+
+const entranceKey = 'ptt-dj-entrance:' + session.user.id;
+
+if(sessionStorage.getItem(entranceKey)!=='done' &&
+   window.PideTuTemaEntrance?.start){
+
+ try{
+   window.PideTuTemaEntrance.start('dj',{
+     djName:session.user.email.split('@')[0],
+     onComplete:()=>{
+       sessionStorage.setItem(entranceKey,'done');
+       abrirPanelDj();
+     }
+   });
+ }catch(error){
+   console.warn('Ingreso cinematográfico DJ:',error);
+   abrirPanelDj();
+ }
+}else{
+ abrirPanelDj();
+}
 el.loginModal.hidden=true;
 unseen=0;updateBadge();document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===el.djNav));el.djIdentity.innerHTML=`<span>Sesión: ${esc(session.user.email)}</span><button class="logout" id="logoutBtn">Salir</button>`;$('logoutBtn').onclick=logout;await load();await loadOwnedEvents();await loadMyDjAd();await loadEventCleanupStats();renderEventManager()}
 async function logout(){await db?.auth.signOut();session=null;showGuest();el.djIdentity.textContent=''}
