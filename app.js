@@ -1415,9 +1415,31 @@ if(
  el.mobileQuickSheet.hidden
 ){
  setTimeout(()=>{
+ const abrirHub = ()=>{
    openQuickParty();
    window.PIDE_TU_TEMA_PAINT_HUB?.();
- },250);
+ };
+ const key = 'ptt-entrance:' + eventId;
+
+ try {
+   if(sessionStorage.getItem(key)==='done' ||
+      !window.PideTuTemaEntrance?.start){
+     abrirHub();
+     return;
+   }
+
+   window.PideTuTemaEntrance.start('guest',{
+     eventName:currentEvent?.display_name||currentEvent?.name||'TU EVENTO',
+     onComplete:()=>{
+       sessionStorage.setItem(key,'done');
+       abrirHub();
+     }
+   });
+ }catch(error){
+   console.warn('Ingreso inmersivo:',error);
+   abrirHub();
+ }
+},250);
 }
 }
 const EVENT_CLEANUP_MODULES=[['requests','🎵','Peticiones'],['votes','❤️','Votos'],['reactions','🔥','Reacciones'],['photos','📸','Fotografías'],['greetings','💌','Saludos'],['dedications','💞','Dedicatorias'],['karaoke','🎤','Karaoke'],['games','🎮','Party Games'],['announcements','📣','Avisos'],['push','📲','Push subscriptions'],['analytics','👥','Analytics'],['star','👑','Momento Estrella'],['thermometer','🔥','Termómetro de la Fiesta'],['videos','🎥','Videos del Momento']];
