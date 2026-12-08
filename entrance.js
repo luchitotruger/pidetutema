@@ -197,17 +197,17 @@
 
       scene.classList.add('playing');
       beep(state.audioEnabled);
-    }, 500));
+    }, 800));
 
     state.timers.push(setTimeout(() => {
       if (active !== state) return;
 
       scene.classList.add('welcome');
-    }, 2600));
+    }, 4000));
 
     state.timers.push(setTimeout(() => {
       if (active === state) close();
-    }, isDj ? 5000 : 4500));
+    }, isDj ? 10000 : 9000));
   }
 
   window.PideTuTemaEntrance = {
