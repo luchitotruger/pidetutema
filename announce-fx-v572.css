@@ -1,0 +1,80 @@
+/* V5.72 · Efectos según el momento (complementa announce-fx-v570.css) */
+
+/* Selector en el Panel DJ */
+.v572-fxsel { display: grid; gap: 4px; }
+.v572-fxsel select { min-height: 40px; }
+
+/* Fondos de la intro por tema */
+.v570-intro.v572-petals { background: radial-gradient(circle at 50% 45%, #9f1239 0%, #4c0519 50%, #0f0105 100%); animation: v570in .25s ease-out; }
+.v570-intro.v572-waltz  { background: radial-gradient(circle at 50% 45%, #be185d 0%, #581c87 50%, #0b0118 100%); animation: v570in .4s ease-out; }
+.v570-intro.v572-crazy  { background: radial-gradient(circle at 50% 45%, #7c3aed 0%, #1e1b4b 55%, #000 100%); animation: v570in .2s ease-out, v572strobebg .35s steps(1) infinite; }
+.v570-intro.v572-cake   { background: radial-gradient(circle at 50% 45%, #db2777 0%, #7c2d12 55%, #0c0a09 100%); }
+.v570-intro.v572-toast  { background: radial-gradient(circle at 50% 45%, #a16207 0%, #422006 55%, #0c0a09 100%); }
+.v570-intro.v572-caps   { background: radial-gradient(circle at 50% 45%, #1d4ed8 0%, #172554 55%, #020617 100%); }
+.v570-intro.v572-stars  { background: radial-gradient(circle at 50% 45%, #312e81 0%, #0f172a 55%, #000 100%); animation: v570in .5s ease-out; }
+
+/* Ajustes de ritmo por tema */
+.v572-waltz .v570-mega { animation: v572sway 1.8s ease-in-out infinite; }
+.v572-waltz .v570-rays, .v572-stars .v570-rays { animation-duration: 14s; opacity: .5; }
+.v572-petals .v570-rays { background: repeating-conic-gradient(rgba(251,113,133,.18) 0 10deg, transparent 10deg 20deg); }
+.v572-crazy .v570-mega { animation: v572spin 1.2s linear infinite; }
+.v572-crazy .v570-box h1 { font-size: clamp(48px, 14vw, 140px); animation: v572jump .35s ease-in-out infinite alternate; }
+.v572-crazy .v570-rays { animation-duration: 1.5s; background: repeating-conic-gradient(rgba(236,72,153,.25) 0 10deg, rgba(34,211,238,.2) 10deg 20deg, transparent 20deg 30deg); }
+.v572-crazy .v570-count { background: radial-gradient(circle, #22d3ee, #a855f7); }
+.v572-toast .v570-count { background: radial-gradient(circle, #fde68a, #d97706); }
+.v572-stars .v570-count { background: radial-gradient(circle, #e0e7ff, #6366f1); color: #0f172a; }
+.v572-caps .v570-count { background: radial-gradient(circle, #fde68a, #2563eb); }
+
+/* Tarjeta del aviso: brillo acorde al tema */
+#announcementCard.v570-card[data-v572="petals"] { box-shadow: 0 0 0 3px #fb7185, 0 0 50px rgba(251,113,133,.6), 0 20px 60px rgba(0,0,0,.6) !important; }
+#announcementCard.v570-card[data-v572="waltz"]  { box-shadow: 0 0 0 3px #f9a8d4, 0 0 60px rgba(244,114,182,.6), 0 20px 60px rgba(0,0,0,.6) !important; }
+#announcementCard.v570-card[data-v572="crazy"]  { animation: v572rainbow .6s linear infinite; }
+#announcementCard.v570-card[data-v572="toast"]  { box-shadow: 0 0 0 3px #fde68a, 0 0 50px rgba(253,230,138,.6), 0 20px 60px rgba(0,0,0,.6) !important; }
+#announcementCard.v570-card[data-v572="stars"]  { box-shadow: 0 0 0 3px #a5b4fc, 0 0 50px rgba(165,180,252,.6), 0 20px 60px rgba(0,0,0,.6) !important; }
+
+/* 🪩 Hora loca: luces de discoteca */
+.v572-strobe {
+  position: fixed; inset: 0; z-index: 2147483590; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(236,72,153,.35), transparent 35%),
+    radial-gradient(circle at 80% 25%, rgba(34,211,238,.35), transparent 35%),
+    radial-gradient(circle at 50% 80%, rgba(250,204,21,.3), transparent 40%);
+  mix-blend-mode: screen;
+  animation: v572lights 1.2s linear infinite;
+}
+.v572-ball {
+  position: absolute; top: 2vh; left: 50%; transform: translateX(-50%);
+  font-size: clamp(50px, 12vw, 120px);
+  filter: drop-shadow(0 0 25px #fff);
+  animation: v572spin 2s linear infinite;
+}
+
+/* 💃🕺 Vals: pareja bailando */
+.v572-couple {
+  position: fixed; left: 50%; bottom: 6vh; z-index: 2147483595; pointer-events: none;
+  width: clamp(120px, 34vw, 260px); height: clamp(120px, 34vw, 260px);
+  transform: translateX(-50%);
+  animation: v572waltz 3s linear infinite;
+}
+.v572-couple span {
+  position: absolute; top: 50%; font-size: clamp(54px, 15vw, 120px);
+  filter: drop-shadow(0 0 18px rgba(244,114,182,.8));
+}
+.v572-couple span:first-child { left: 0; transform: translateY(-50%); animation: v572bob 1s ease-in-out infinite; }
+.v572-couple span:last-child  { right: 0; transform: translateY(-50%) scaleX(-1); animation: v572bob 1s ease-in-out .5s infinite; }
+
+@keyframes v572strobebg { 50% { filter: hue-rotate(120deg) brightness(1.2); } }
+@keyframes v572sway { 50% { transform: rotate(10deg) translateY(-6px); } 0%, 100% { transform: rotate(-10deg); } }
+@keyframes v572spin { to { transform: translateX(-50%) rotate(360deg); } }
+.v570-mega { transform-origin: center; }
+.v572-crazy .v570-mega { animation-name: v572spin2; }
+@keyframes v572spin2 { to { transform: rotate(360deg); } }
+@keyframes v572jump { to { transform: translateY(-10px) scale(1.06); } }
+@keyframes v572rainbow { 0% { box-shadow: 0 0 0 4px #ec4899, 0 0 60px #ec4899; } 33% { box-shadow: 0 0 0 4px #22d3ee, 0 0 60px #22d3ee; } 66% { box-shadow: 0 0 0 4px #facc15, 0 0 60px #facc15; } 100% { box-shadow: 0 0 0 4px #ec4899, 0 0 60px #ec4899; } }
+@keyframes v572lights { 0% { filter: hue-rotate(0); } 100% { filter: hue-rotate(360deg); } }
+@keyframes v572waltz { to { transform: translateX(-50%) rotate(360deg); } }
+@keyframes v572bob { 50% { margin-top: -10px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .v572-strobe, .v572-couple { display: none; }
+}
