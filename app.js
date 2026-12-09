@@ -1449,42 +1449,52 @@ async function load(){if(!db){setNotice('Falta configurar Supabase.',true);retur
   return;
 }const {data:e,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode,hub_options').eq('slug',slug).maybeSingle();if(error||!e){setNotice('Evento no disponible.',true);return}if(!e.is_active){const {data:s}=await db.auth.getSession();if(!s.session||s.session.user.id!==e.owner_id){setNotice('Este evento está pausado.',true);return}}currentEvent=e;
 eventId=e.id;
-startDedicationPartyScreenSync();projectorState.featured_request_id=e.featured_request_id||null;await loadDjAd();applyEventTheme(e);renderGuestIdentity();await registerEventVisit();await refreshRows();if(!session&&Notification.permission==='granted')pushHealthCheck(true);await loadMyActivity();await loadGuestGame();if(channel)await db.removeChannel(channel);channel=db.channel(`event:${eventId}:live`).on('postgres_changes',{event:'*',schema:'public',table:'song_requests',filter:`event_id=eq.${eventId}`},handleRealtime).on('postgres_changes',{event:'UPDATE',schema:'public',table:'events',filter:`id=eq.${eventId}`},handleEventRealtime).on('postgres_changes',{event:'INSERT',schema:'public',table:'event_announcements'},()=>loadAnnouncements()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_rounds'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_entries'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'music_dedications'},()=>loadMusicDedications()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'karaoke_entries'},payload=>{loadKaraokeState();if(payload.new?.status==='called'&&!payload.new?.acknowledged_at)showKaraokeCallAlert(payload.new)}).on('postgres_changes',{event:'*',schema:'public',table:'karaoke_ratings'},()=>loadKaraokeState()).subscribe(status=>{if(status==='SUBSCRIBED')setConnection(true,'Conectado en vivo');if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))setConnection(false,'Reconectando…')});startCoreRealtimeFallback();if(session)await loadOwnedEvents();renderEventManager();await loadVisitorAnalytics();await loadSmartRanking();await loadGameLeaderboard();await loadPartyFinalState();await syncProjectedPhoto();await syncProjectedGreeting();await syncProjectedKaraoke();await loadKaraokeState();await loadMusicDedications();renderNotificationCenter();
+/* V5.74.5 · Entrada inmersiva de invitados */
+let guestEntranceFinished = false;
+let guestDataReady = false;
+let guestHubOpened = false;
 
-/* V5.50.1 · Hub del Invitado como inicio */
-if(
+const revealGuestHub = () => {
+ if (!guestEntranceFinished || !guestDataReady || guestHubOpened) return;
+ guestHubOpened = true;
+ openQuickParty();
+ window.PIDE_TU_TEMA_PAINT_HUB?.();
+};
+
+if (
  !session &&
- new URLSearchParams(location.search).get('modo')!=='pantalla' &&
- el.mobileQuickSheet &&
- el.mobileQuickSheet.hidden
-){
- setTimeout(()=>{
- const abrirHub = ()=>{
-   openQuickParty();
-   window.PIDE_TU_TEMA_PAINT_HUB?.();
- };
+ new URLSearchParams(location.search).get('modo') !== 'pantalla'
+) {
  const key = 'ptt-entrance:' + eventId;
 
- try {
-   if(sessionStorage.getItem(key)==='done' ||
-      !window.PideTuTemaEntrance?.start){
-     abrirHub();
-     return;
-   }
+ const finishEntrance = () => {
+  guestEntranceFinished = true;
+  revealGuestHub();
+ };
 
-   window.PideTuTemaEntrance.start('guest',{
-     eventName:currentEvent?.display_name||currentEvent?.name||'TU EVENTO',
-     onComplete:()=>{
-       sessionStorage.setItem(key,'done');
-       abrirHub();
-     }
+ if (sessionStorage.getItem(key) === 'done' ||
+     !window.PideTuTemaEntrance?.start) {
+  finishEntrance();
+ } else {
+  try {
+   window.PideTuTemaEntrance.start('guest', {
+    eventName: currentEvent?.display_name || currentEvent?.name || 'TU EVENTO',
+    onComplete: () => {
+     sessionStorage.setItem(key, 'done');
+     finishEntrance();
+    }
    });
- }catch(error){
-   console.warn('Ingreso inmersivo:',error);
-   abrirHub();
+  } catch (error) {
+   console.warn('Ingreso inmersivo:', error);
+   finishEntrance();
+  }
  }
-},250);
 }
+
+startDedicationPartyScreenSync();projectorState.featured_request_id=e.featured_request_id||null;await loadDjAd();applyEventTheme(e);renderGuestIdentity();await registerEventVisit();await refreshRows();if(!session&&Notification.permission==='granted')pushHealthCheck(true);await loadMyActivity();await loadGuestGame();if(channel)await db.removeChannel(channel);channel=db.channel(`event:${eventId}:live`).on('postgres_changes',{event:'*',schema:'public',table:'song_requests',filter:`event_id=eq.${eventId}`},handleRealtime).on('postgres_changes',{event:'UPDATE',schema:'public',table:'events',filter:`id=eq.${eventId}`},handleEventRealtime).on('postgres_changes',{event:'INSERT',schema:'public',table:'event_announcements'},()=>loadAnnouncements()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_rounds'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'party_social_entries'},()=>loadSocialExperience()).on('postgres_changes',{event:'*',schema:'public',table:'music_dedications'},()=>loadMusicDedications()).on('postgres_changes',{event:'UPDATE',schema:'public',table:'karaoke_entries'},payload=>{loadKaraokeState();if(payload.new?.status==='called'&&!payload.new?.acknowledged_at)showKaraokeCallAlert(payload.new)}).on('postgres_changes',{event:'*',schema:'public',table:'karaoke_ratings'},()=>loadKaraokeState()).subscribe(status=>{if(status==='SUBSCRIBED')setConnection(true,'Conectado en vivo');if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))setConnection(false,'Reconectando…')});startCoreRealtimeFallback();if(session)await loadOwnedEvents();renderEventManager();await loadVisitorAnalytics();await loadSmartRanking();await loadGameLeaderboard();await loadPartyFinalState();await syncProjectedPhoto();await syncProjectedGreeting();await syncProjectedKaraoke();await loadKaraokeState();await loadMusicDedications();renderNotificationCenter();
+
+guestDataReady = true;
+revealGuestHub();
 }
 const EVENT_CLEANUP_MODULES=[['requests','🎵','Peticiones'],['votes','❤️','Votos'],['reactions','🔥','Reacciones'],['photos','📸','Fotografías'],['greetings','💌','Saludos'],['dedications','💞','Dedicatorias'],['karaoke','🎤','Karaoke'],['games','🎮','Party Games'],['announcements','📣','Avisos'],['push','📲','Push subscriptions'],['analytics','👥','Analytics'],['star','👑','Momento Estrella'],['thermometer','🔥','Termómetro de la Fiesta'],['videos','🎥','Videos del Momento']];
 function formatCleanupBytes(n){const x=Number(n)||0;return x<1024?`${x} B`:x<1048576?`${(x/1024).toFixed(1)} KB`:`${(x/1048576).toFixed(1)} MB`}
