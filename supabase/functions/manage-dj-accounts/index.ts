@@ -263,18 +263,33 @@ Deno.serve(async (req) => {
 
     const result = [];
 
+    const { data: profiles, error: profilesError } = await admin
+      .from('dj_profiles')
+      .select('user_id,full_name,business_name,phone');
+
+    if (profilesError) throw profilesError;
+
+    const profileMap = new Map(
+      (profiles || []).map(profile => [profile.user_id, profile])
+    );
+
     for (const account of accounts || []) {
       const { data: userData, error: userError } =
         await admin.auth.admin.getUserById(account.user_id);
 
       if (userError) throw userError;
 
+      const profile = profileMap.get(account.user_id);
+
       result.push({
         user_id: account.user_id,
         email: userData.user?.email || '',
         role: account.role,
         is_active: account.is_active,
-        created_at: account.created_at
+        created_at: account.created_at,
+        full_name: profile?.full_name || '',
+        business_name: profile?.business_name || '',
+        phone: profile?.phone || ''
       });
     }
 
