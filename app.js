@@ -37,7 +37,18 @@
 });window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('/service-worker.js?v='+APP_VERSION,{updateViaCache:'none'});if(reg.waiting)showAppUpdate(reg.waiting);reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)showAppUpdate(nw)})});setInterval(()=>reg.update().catch(()=>{}),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});window.addEventListener('online',()=>reg.update().catch(()=>{}))}catch(e){console.warn('PWA update:',e.message)}})}
 
 const cfg=window.APP_CONFIG||{};
-const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg.SUPABASE_URL||'')&&!String(cfg.SUPABASE_PUBLISHABLE_KEY||'').startsWith('TU_');
+const isLocalDev =
+ ['localhost','127.0.0.1'].includes(location.hostname);
+
+const validCloudUrl =
+ /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg.SUPABASE_URL||'');
+
+const validLocalUrl =
+ cfg.SUPABASE_URL === 'http://127.0.0.1:54321';
+
+const configured =
+ (validCloudUrl || (isLocalDev && validLocalUrl)) &&
+ !String(cfg.SUPABASE_PUBLISHABLE_KEY||'').startsWith('TU_');
 const db=configured?supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
   window.__PTT_DB=db;
 const $=id=>document.getElementById(id);
@@ -1366,6 +1377,19 @@ if(djError||!djAccess?.is_active||
  return;
 }
 
+const adminCenterButton = document.getElementById('adminCenterButton');
+
+if (adminCenterButton) {
+ adminCenterButton.hidden = !(
+  djAccess.role === 'admin' &&
+  djAccess.is_active === true
+ );
+
+ adminCenterButton.onclick = () => {
+  window.location.href = 'admin-v575.html';
+ };
+}
+
 if(currentEvent&&currentEvent.owner_id!==session.user.id){
  el.loginNotice.textContent='No tienes autorización para administrar este evento.';
  el.loginModal.hidden=false;
@@ -1401,7 +1425,13 @@ if(sessionStorage.getItem(entranceKey)!=='done' &&
 }
 el.loginModal.hidden=true;
 unseen=0;updateBadge();document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===el.djNav));el.djIdentity.innerHTML=`<span>Sesión: ${esc(session.user.email)}</span><button class="logout" id="logoutBtn">Salir</button>`;$('logoutBtn').onclick=logout;await load();await loadOwnedEvents();await loadMyDjAd();await loadEventCleanupStats();renderEventManager()}
-async function logout(){await db?.auth.signOut();session=null;showGuest();el.djIdentity.textContent=''}
+async function logout(){
+ await db?.auth.signOut();
+ session=null;
+ document.getElementById('adminCenterButton')?.setAttribute('hidden','');
+ showGuest();
+ el.djIdentity.textContent='';
+}
 const eventThemes={neon:{label:'🎧 Neon DJ',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'},elegance:{label:'🥂 Elegance',primary:'#d4af37',secondary:'#111827',accent:'#f8fafc'},tropical:{label:'🌴 Tropical',primary:'#10b981',secondary:'#f97316',accent:'#facc15'},retro:{label:'🪩 Retro 80s',primary:'#f43f5e',secondary:'#7c3aed',accent:'#06b6d4'},custom:{label:'🎨 Personalizado',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'}};
 function themeForEvent(e=currentEvent){const key=e?.theme_key&&eventThemes[e.theme_key]?e.theme_key:'neon',base=eventThemes[key];return{key,primary:e?.color_primary||base.primary,secondary:e?.color_secondary||base.secondary,accent:e?.color_accent||base.accent,displayName:e?.display_name||e?.name||'Pide Tu Tema'}}
 function normalizeLayoutMode(value){return['auto','mobile','desktop'].includes(value)?value:'auto'}
