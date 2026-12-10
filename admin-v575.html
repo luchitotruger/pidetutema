@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administración | PIDE TU TEMA</title>
+<link rel="stylesheet" href="admin-v575.css">
+</head>
+<body>
+<main class="adm">
+  <header class="adm-head">
+    <div>
+      <small>PIDE TU TEMA · V5.75</small>
+      <h1>👑 ADMINISTRACIÓN GENERAL</h1>
+      <p>Gestiona tu comunidad de DJ desde un solo lugar.</p>
+    </div>
+    <button id="admLogout" hidden>Salir</button>
+  </header>
+
+  <section id="admLogin" class="adm-card" hidden>
+    <h2>🔐 Acceso administrador</h2>
+    <form id="admLoginForm">
+      <input id="admLoginEmail" type="email" placeholder="Correo" autocomplete="username" required>
+      <input id="admLoginPassword" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+      <button class="primary" style="width:100%">ENTRAR</button>
+    </form>
+  </section>
+
+  <section id="admPanel" hidden>
+    <div id="admStats" class="adm-stats"></div>
+    <div class="adm-tools">
+      <input id="admSearch" placeholder="🔍 Buscar por nombre o correo">
+      <select id="admFilter">
+        <option value="all">Todos</option>
+        <option value="on">Activos</option>
+        <option value="off">Inactivos</option>
+      </select>
+      <button id="admNew" class="primary">➕ CREAR DJ</button>
+      <button id="admRefresh" title="Actualizar">↻</button>
+    </div>
+    <div id="admList" class="adm-list"></div>
+  </section>
+
+  <p id="admNotice" class="adm-notice" role="status" aria-live="polite"></p>
+</main>
+
+<dialog id="admDialog">
+  <form id="admForm">
+    <h2 id="admFormTitle">🎧 NUEVO DJ</h2>
+    <input id="admFullName" maxlength="100" placeholder="Nombre completo" required>
+    <input id="admBusiness" maxlength="100" placeholder="Nombre comercial">
+    <input id="admEmail" type="email" maxlength="254" placeholder="Correo electrónico" required>
+    <input id="admPhone" maxlength="30" placeholder="Teléfono (opcional)">
+    <menu>
+      <button type="button" id="admCancel">Cancelar</button>
+      <button id="admSave" class="primary">📩 CREAR E INVITAR</button>
+    </menu>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+  if (['localhost','127.0.0.1'].includes(location.hostname) || location.hostname.endsWith('.app.github.dev'))
+    document.write('<script src="admin-local-config.js"><\/script>');
+</script>
+<script src="admin-v575.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invitación DJ | PIDE TU TEMA</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:
+ radial-gradient(circle at top,#30205c,#080714 75%);
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:20px;
+}
+
+.card{
+ width:100%;
+ max-width:430px;
+ padding:35px 25px;
+ text-align:center;
+ background:#17132b;
+ border:1px solid #754cff;
+ border-radius:24px;
+ box-shadow:0 0 45px #713cff44;
+}
+
+.logo{
+ font-size:60px;
+ margin-bottom:15px;
+}
+
+h1{
+ color:#bda5ff;
+ font-size:27px;
+}
+
+p{
+ color:#d4d0e5;
+ line-height:1.6;
+}
+
+input{
+ width:100%;
+ padding:15px;
+ margin:10px 0;
+ border-radius:12px;
+ border:1px solid #65538e;
+ background:#0d0b19;
+ color:white;
+ font-size:16px;
+}
+
+button{
+ width:100%;
+ padding:16px;
+ margin-top:15px;
+ border:0;
+ border-radius:12px;
+ background:linear-gradient(90deg,#7c3aed,#ec4899);
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+button:disabled{
+ opacity:.5;
+ cursor:wait;
+}
+
+#message{
+ margin-top:20px;
+ font-size:14px;
+}
+
+.success{color:#4ade80}
+.error{color:#fb7185}
+</style>
+</head>
+
+<body>
+
+<main class="card">
+
+<div class="logo">🎧</div>
+
+<h1>BIENVENIDO A PIDE TU TEMA</h1>
+
+<p>
+Has sido invitado a formar parte de nuestra
+comunidad de DJ.
+</p>
+
+<p>Configura tu contraseña para comenzar.</p>
+
+<form id="passwordForm" hidden>
+
+<input
+ id="password"
+ type="password"
+ placeholder="Nueva contraseña"
+ autocomplete="new-password"
+ minlength="12"
+ maxlength="128"
+ required
+>
+
+<input
+ id="confirmPassword"
+ type="password"
+ placeholder="Confirmar contraseña"
+ autocomplete="new-password"
+ minlength="12"
+ maxlength="128"
+ required
+>
+
+<button id="saveButton" type="submit">
+🔐 CONFIGURAR CONTRASEÑA
+</button>
+
+</form>
+
+<div id="message" role="status" aria-live="polite">
+Validando invitación...
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="dj-invite-v575.js"></script>
+
+</body>
+</html>
