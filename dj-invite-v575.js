@@ -36,11 +36,13 @@
  const hash = new URLSearchParams(location.hash.slice(1));
 
  const inviteType =
-  params.get('type') || hash.get('type');
+  hash.get('type') || params.get('type');
 
- const tokenHash = params.get('token_hash');
+ const hasInviteCallback =
+  hash.has('access_token') &&
+  hash.has('refresh_token');
 
- if (inviteType !== 'invite' || !tokenHash) {
+ if (inviteType !== 'invite' || !hasInviteCallback) {
   showMessage(
    'Abre el enlace original de invitación recibido por correo.',
    'error'
@@ -48,14 +50,36 @@
   return;
  }
 
- const { data, error } = await db.auth.verifyOtp({
-  token_hash: tokenHash,
-  type: 'invite'
- });
+ const {data, error} = await db.auth.getSession();
 
  if (error || !data.session) {
   showMessage(
    'La invitación no es válida o ha expirado.',
+   'error'
+  );
+  return;
+ }
+
+ const {data: identity, error: identityError} =
+  await db.auth.getUser();
+
+ if (identityError || !identity.user ||
+     identity.user.id !== data.session.user.id) {
+  showMessage('No se pudo validar la identidad.', 'error');
+  return;
+ }
+
+ const {data: access, error: accessError} = await db
+  .from('dj_access')
+  .select('role,is_active')
+  .eq('user_id', identity.user.id)
+  .maybeSingle();
+
+ if (accessError ||
+     access?.role !== 'dj' ||
+     access?.is_active !== false) {
+  showMessage(
+   'Esta invitación no corresponde a una cuenta DJ pendiente.',
    'error'
   );
   return;
