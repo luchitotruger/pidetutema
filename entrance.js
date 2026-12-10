@@ -14,6 +14,7 @@
     active = null;
 
     state.timers.forEach(clearTimeout);
+ stopEpicAudio(state);
     state.element.remove();
 
     if (state.onComplete) {
@@ -25,47 +26,88 @@
     }
   }
 
-  function beep(enabled) {
-    if (!enabled) return;
 
-    try {
-      const Audio = window.AudioContext ||
-                    window.webkitAudioContext;
+ function stopEpicAudio(state) {
+  if (!state?.audioContext) return;
 
-      if (!Audio) return;
+  const ctx = state.audioContext;
+  state.audioContext = null;
 
-      const ctx = new Audio();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-
-      osc.frequency.setValueAtTime(220, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(
-        440,
-        ctx.currentTime + 0.22
-      );
-
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        ctx.currentTime + 0.3
-      );
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start();
-      osc.stop(ctx.currentTime + 0.3);
-
-      setTimeout(() => ctx.close(), 500);
-
-    } catch (error) {
-      console.warn('Entrance audio:', error);
-    }
+  try {
+   if (ctx.state !== 'closed') ctx.close().catch(() => {});
+  } catch (error) {
+   console.warn('Entrance audio cleanup:', error);
   }
+ }
 
-  function start(kind, options = {}) {
+ function playEpicAudio(state) {
+  if (!state.audioEnabled || state.audioContext) return;
+
+  try {
+   const Audio = window.AudioContext || window.webkitAudioContext;
+   if (!Audio) return;
+
+   const ctx = new Audio();
+   state.audioContext = ctx;
+
+   const master = ctx.createGain();
+   master.gain.value = 0.12;
+   master.connect(ctx.destination);
+
+   const tone = (frequency, start, duration, volume, type = 'sine') => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, ctx.currentTime + start);
+
+    const begin = ctx.currentTime + start;
+    const end = begin + duration;
+
+    gain.gain.setValueAtTime(0.0001, begin);
+    gain.gain.exponentialRampToValueAtTime(
+     Math.max(volume, 0.001), begin + 0.05
+    );
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+    osc.connect(gain);
+    gain.connect(master);
+
+    osc.start(begin);
+    osc.stop(end + 0.02);
+   };
+
+   // Ambiente cinematografico
+   tone(55, 0, 2.5, 0.18);
+   tone(110, 0.2, 2.2, 0.07);
+
+   // Apertura futurista
+   tone(220, 0.8, 1.6, 0.10, 'sawtooth');
+   tone(330, 1.3, 1.5, 0.07, 'triangle');
+
+   // Subida musical
+   tone(440, 2.5, 1.4, 0.08, 'triangle');
+   tone(660, 3.0, 1.0, 0.07, 'triangle');
+
+   // Impacto epico
+   tone(65, 4.0, 1.4, 0.28);
+   tone(130, 4.0, 1.0, 0.14, 'triangle');
+
+   // Final brillante
+   tone(523.25, 4.5, 1.8, 0.08);
+   tone(659.25, 4.7, 1.7, 0.07);
+   tone(783.99, 4.9, 1.8, 0.06);
+
+   if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+   }
+
+  } catch (error) {
+   console.warn('Entrance epic audio:', error);
+   stopEpicAudio(state);
+  }
+ }
+ function start(kind, options = {}) {
 
     // Evitar animaciones simultáneas.
     if (active) close();
@@ -84,7 +126,7 @@
 
         <div class="controls">
           <button type="button" data-entrance-sound>
-            🔇 Sonido apagado
+            🔊 Sonido activado
           </button>
         </div>
 
@@ -165,7 +207,8 @@
       onComplete: typeof options.onComplete === 'function'
         ? options.onComplete
         : null,
-      audioEnabled: false
+      audioEnabled: true,
+ audioContext: null
     };
 
     active = state;
@@ -174,20 +217,28 @@
       if (active === state) close();
     };
 
-    sound.onclick = () => {
-      state.audioEnabled = !state.audioEnabled;
+    sound.setAttribute('aria-pressed', 'true');
 
-      sound.textContent = state.audioEnabled
-        ? '🔊 Sonido activado'
-        : '🔇 Sonido apagado';
+ sound.onclick = () => {
+  state.audioEnabled = !state.audioEnabled;
 
-      sound.setAttribute(
-        'aria-pressed',
-        String(state.audioEnabled)
-      );
-    };
+  sound.textContent = state.audioEnabled
+   ? '🔊 Sonido activado'
+   : '🔇 Sonido apagado';
 
-    if (reduced) {
+  sound.setAttribute(
+   'aria-pressed',
+   String(state.audioEnabled)
+  );
+
+  if (!state.audioEnabled) {
+   stopEpicAudio(state);
+  } else if (active === state) {
+   playEpicAudio(state);
+  }
+ };
+
+ if (reduced) {
       close();
       return;
     }
@@ -196,7 +247,7 @@
       if (active !== state) return;
 
       scene.classList.add('playing');
-      beep(state.audioEnabled);
+      playEpicAudio(state);
     }, 800));
 
     state.timers.push(setTimeout(() => {
