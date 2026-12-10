@@ -184,6 +184,71 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (body.action === 'update') {
+
+      const targetId = String(body.user_id || '').trim();
+      const fullName = String(body.full_name || '').trim();
+      const businessName = String(body.business_name || '').trim();
+      const phone = String(body.phone || '').trim();
+
+      const uuidPattern =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+      if (
+        !uuidPattern.test(targetId) ||
+        fullName.length > 100 ||
+        businessName.length > 100 ||
+        phone.length > 30
+      ) {
+        return respond({
+          ok: false,
+          error: 'invalid_profile_data'
+        }, 400);
+      }
+
+      const { data: target, error: targetError } = await admin
+        .from('dj_access')
+        .select('user_id,role')
+        .eq('user_id', targetId)
+        .maybeSingle();
+
+      if (targetError) throw targetError;
+
+      if (!target) {
+        return respond({
+          ok: false,
+          error: 'account_not_found'
+        }, 404);
+      }
+
+      if (target.role !== 'dj') {
+        return respond({
+          ok: false,
+          error: 'protected_admin_account'
+        }, 403);
+      }
+
+      const { error: profileError } = await admin
+        .from('dj_profiles')
+        .upsert({
+          user_id: targetId,
+          full_name: fullName,
+          business_name: businessName,
+          phone: phone || null,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id'
+        });
+
+      if (profileError) throw profileError;
+
+      return respond({
+        ok: true,
+        user_id: targetId,
+        status: 'updated'
+      });
+    }
+
     if (body.action !== 'list') {
       return respond({ ok: false, error: 'invalid_action' }, 400);
     }
