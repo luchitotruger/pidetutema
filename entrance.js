@@ -104,6 +104,9 @@
  };
 
 
+ // V5.77 STYLE ENGINE
+ const musicStyle = state.musicStyle || 'electro';
+ if (musicStyle === 'electro') {
  // V5.76.1 - Percusion festiva a 128 BPM.
  const beat = 60 / 128;
 
@@ -237,6 +240,44 @@
   );
  });
 
+ } else {
+  const bpm = musicStyle === 'reggaeton' ? 95 : 105;
+  const beat = 60 / bpm;
+  const drum = (position, type) => {
+   const delay = position - elapsed;
+   if (delay < 0) return;
+   const begin = ctx.currentTime + Math.max(0.005, delay);
+   const osc = ctx.createOscillator();
+   const gain = ctx.createGain();
+   const duration = type === 'kick' ? 0.20 : 0.08;
+   osc.type = type === 'kick' ? 'sine' : 'triangle';
+   osc.frequency.setValueAtTime(type === 'kick' ? 150 : type === 'snare' ? 800 : 1800, begin);
+   if (type === 'kick') osc.frequency.exponentialRampToValueAtTime(50, begin + 0.17);
+   gain.gain.setValueAtTime(0.0001, begin);
+   gain.gain.exponentialRampToValueAtTime(type === 'kick' ? 0.28 : 0.06, begin + 0.008);
+   gain.gain.exponentialRampToValueAtTime(0.0001, begin + duration);
+   osc.connect(gain); gain.connect(master);
+   osc.start(begin); osc.stop(begin + duration + 0.01);
+  };
+  for (let n = 0; n < 15; n++) {
+   const at = 0.8 + n * beat;
+   if (musicStyle === 'reggaeton') {
+    if (n % 4 === 0 || n % 4 === 3) drum(at, 'kick');
+    if (n % 4 === 1 || n % 4 === 2) drum(at, 'snare');
+   } else {
+    drum(at, 'kick');
+    if (n % 2 === 1) drum(at, 'snare');
+   }
+   drum(at + beat / 2, 'hat');
+  }
+  const bass = musicStyle === 'reggaeton' ? [98, 116.54, 87.31, 98] : [130.81, 164.81, 196, 174.61];
+  for (let n = 0; n < 12; n++) tone(bass[n % 4], 1 + n * beat * 0.75, beat * 0.55, 0.065, 'triangle');
+  const melody = musicStyle === 'reggaeton'
+   ? [392, 349.23, 293.66, 349.23, 440, 392]
+   : [523.25, 587.33, 659.25, 783.99, 659.25, 880];
+  melody.forEach((hz, n) => tone(hz, 2 + n * 0.32, 0.26, 0.035, 'triangle'));
+  [261.63, 329.63, 392].forEach(hz => tone(hz, 3.2, 1.1, 0.035, 'triangle'));
+ }
  // Ambiente cinematografico
    tone(55, 0, 2.5, 0.18);
    tone(110, 0.2, 2.2, 0.07);
@@ -367,7 +408,8 @@
       onComplete: typeof options.onComplete === 'function'
         ? options.onComplete
         : null,
-      audioEnabled: true,
+      musicStyle: ['electro', 'reggaeton', 'cumbia'].includes(options.musicStyle) ? options.musicStyle : 'electro',
+ audioEnabled: true,
  audioContext: null,
  startedAt: performance.now()
     };
