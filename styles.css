@@ -1228,7 +1228,7 @@ body.layout-desktop #guest{grid-template-columns:minmax(360px,.78fr) minmax(540p
 @media(max-width:560px){.party-photo-actions{grid-template-columns:1fr}.party-photo-actions .party-photo-picker{min-height:88px}.social-table-music-result{grid-template-columns:46px 1fr auto}.social-table-music-result img{width:46px;height:46px}}
 
 /* UX Multi-DJ V1: panel sin evento seleccionado */
-#dj.dj-no-event > :not(#djIdentity):not(.event-manager) {
+#dj.dj-no-event > :not(#djIdentity):not(.event-manager):not(#adminCenterButton) {
   display: none !important;
 }
 
