@@ -37,18 +37,7 @@
 });window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('/service-worker.js?v='+APP_VERSION,{updateViaCache:'none'});if(reg.waiting)showAppUpdate(reg.waiting);reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)showAppUpdate(nw)})});setInterval(()=>reg.update().catch(()=>{}),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});window.addEventListener('online',()=>reg.update().catch(()=>{}))}catch(e){console.warn('PWA update:',e.message)}})}
 
 const cfg=window.APP_CONFIG||{};
-const isLocalDev =
- ['localhost','127.0.0.1'].includes(location.hostname);
-
-const validCloudUrl =
- /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg.SUPABASE_URL||'');
-
-const validLocalUrl =
- cfg.SUPABASE_URL === 'http://127.0.0.1:54321';
-
-const configured =
- (validCloudUrl || (isLocalDev && validLocalUrl)) &&
- !String(cfg.SUPABASE_PUBLISHABLE_KEY||'').startsWith('TU_');
+const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cfg.SUPABASE_URL||'')&&!String(cfg.SUPABASE_PUBLISHABLE_KEY||'').startsWith('TU_');
 const db=configured?supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
   window.__PTT_DB=db;
 const $=id=>document.getElementById(id);
