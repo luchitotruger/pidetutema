@@ -71,6 +71,119 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
 
+    if (body.action === 'create') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const name = String(body.name || '').trim();
+
+      if (
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        name.length < 2 ||
+        name.length > 100
+      ) {
+        return respond({
+          ok: false,
+          error: 'invalid_dj_data'
+        }, 400);
+      }
+
+      const redirectTo = Deno.env.get('DJ_INVITE_REDIRECT_URL');
+
+      if (!redirectTo) {
+        return respond({
+          ok: false,
+          error: 'invite_redirect_not_configured'
+        }, 500);
+      }
+
+      const { data: invited, error: inviteError } =
+        await admin.auth.admin.inviteUserByEmail(email, {
+          redirectTo,
+          data: { display_name: name }
+        });
+
+      if (inviteError || !invited.user) {
+        return respond({
+          ok: false,
+          error: 'invite_failed'
+        }, 400);
+      }
+
+      const { error: insertError } = await admin
+        .from('dj_access')
+        .insert({
+          user_id: invited.user.id,
+          role: 'dj',
+          is_active: false
+        });
+
+      if (insertError) {
+        console.error('DJ_ACCESS_INSERT_FAILED', insertError.message);
+        return respond({
+          ok: false,
+          error: 'account_requires_review'
+        }, 500);
+      }
+
+      return respond({
+        ok: true,
+        user_id: invited.user.id,
+        status: 'pending_activation'
+      });
+    }
+
+    if (body.action === 'activate' ||
+        body.action === 'deactivate') {
+
+      const targetId = String(body.user_id || '').trim();
+
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
+        return respond({
+          ok: false,
+          error: 'invalid_user_id'
+        }, 400);
+      }
+
+      const { data: target, error: targetError } = await admin
+        .from('dj_access')
+        .select('user_id,role,is_active')
+        .eq('user_id', targetId)
+        .maybeSingle();
+
+      if (targetError) throw targetError;
+
+      if (!target) {
+        return respond({
+          ok: false,
+          error: 'account_not_found'
+        }, 404);
+      }
+
+      // Los roles administrativos no se modifican desde estas acciones.
+      if (target.role !== 'dj') {
+        return respond({
+          ok: false,
+          error: 'protected_admin_account'
+        }, 403);
+      }
+
+      const activate = body.action === 'activate';
+
+      const { error: updateError } = await admin
+        .from('dj_access')
+        .update({ is_active: activate })
+        .eq('user_id', targetId)
+        .eq('role', 'dj');
+
+      if (updateError) throw updateError;
+
+      return respond({
+        ok: true,
+        user_id: targetId,
+        is_active: activate,
+        status: activate ? 'activated' : 'deactivated'
+      });
+    }
+
     if (body.action !== 'list') {
       return respond({ ok: false, error: 'invalid_action' }, 400);
     }
