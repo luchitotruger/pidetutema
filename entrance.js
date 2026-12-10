@@ -103,6 +103,137 @@
   osc.stop(end + 0.02);
  };
 
+
+ // V5.76.1 - Percusion festiva a 128 BPM.
+ const beat = 60 / 128;
+
+ const kick = (time) => {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  const begin = ctx.currentTime + time;
+  const end = begin + 0.22;
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, begin);
+  osc.frequency.exponentialRampToValueAtTime(48, begin + 0.18);
+
+  gain.gain.setValueAtTime(0.0001, begin);
+  gain.gain.exponentialRampToValueAtTime(0.35, begin + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  osc.connect(gain);
+  gain.connect(master);
+
+  osc.start(begin);
+  osc.stop(end + 0.02);
+ };
+
+ const clap = (time) => {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  const begin = ctx.currentTime + time;
+  const end = begin + 0.10;
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(1200, begin);
+
+  gain.gain.setValueAtTime(0.0001, begin);
+  gain.gain.exponentialRampToValueAtTime(0.10, begin + 0.005);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+  osc.connect(gain);
+  gain.connect(master);
+
+  osc.start(begin);
+  osc.stop(end + 0.01);
+ };
+
+ // Mantener sincronizacion con el reloj de la escena.
+ for (let i = 0; i < 16; i++) {
+  const position = 0.8 + i * beat;
+  const relative = position - elapsed;
+
+  if (relative < 0) continue;
+
+  kick(relative);
+
+  if (i % 2 === 1) {
+   clap(relative);
+  }
+ }
+
+
+ // V5.76.1 - Bajo y armonia festiva.
+ // Los tiempos son relativos al inicio del audio.
+ const bassNotes = [
+  130.81, 130.81, 196.00, 196.00,
+  110.00, 110.00, 174.61, 174.61
+ ];
+
+ bassNotes.forEach((frequency, i) => {
+  tone(
+   frequency,
+   1.0 + i * beat,
+   beat * 0.75,
+   0.075,
+   'triangle'
+  );
+ });
+
+ // Acordes luminosos.
+ const chords = [
+  [261.63, 329.63, 392.00],
+  [196.00, 246.94, 293.66],
+  [220.00, 261.63, 329.63],
+  [174.61, 220.00, 261.63]
+ ];
+
+ chords.forEach((notes, i) => {
+  const position = 1.2 + i * beat * 2;
+
+  notes.forEach(frequency => {
+   tone(
+    frequency,
+    position,
+    beat * 1.7,
+    0.025,
+    'triangle'
+   );
+  });
+ });
+
+ // Melodia ascendente hacia la bienvenida.
+ const melody = [
+  [392.00, 2.25],
+  [440.00, 2.50],
+  [493.88, 2.75],
+  [523.25, 3.00],
+  [659.25, 3.20]
+ ];
+
+ melody.forEach(([frequency, position]) => {
+  tone(
+   frequency,
+   position,
+   0.22,
+   0.045,
+   'triangle'
+  );
+ });
+
+ // Acorde de celebracion sincronizado con el impacto.
+ [261.63, 329.63, 392.00, 523.25].forEach(frequency => {
+  tone(
+   frequency,
+   3.2,
+   1.3,
+   0.055,
+   'triangle'
+  );
+ });
+
  // Ambiente cinematografico
    tone(55, 0, 2.5, 0.18);
    tone(110, 0.2, 2.2, 0.07);
