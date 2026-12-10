@@ -155,12 +155,15 @@
   const position = 0.8 + i * beat;
   const relative = position - elapsed;
 
-  if (relative < 0) continue;
+ // No reproducir golpes atrasados.
+ if (relative < 0) continue;
 
-  kick(relative);
+ // Programar con un margen minimo de seguridad.
+ const scheduled = Math.max(0.005, relative);
 
-  if (i % 2 === 1) {
-   clap(relative);
+ kick(scheduled);
+ if (i % 2 === 1) {
+   clap(scheduled);
   }
  }
 
