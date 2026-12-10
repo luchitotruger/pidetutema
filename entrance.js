@@ -54,30 +54,56 @@
    master.gain.value = 0.12;
    master.connect(ctx.destination);
 
-   const tone = (frequency, start, duration, volume, type = 'sine') => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(frequency, ctx.currentTime + start);
+ // Tiempo transcurrido desde el inicio del audio.
+ const elapsed = Math.max(
+  0,
+  (performance.now() - state.startedAt) / 1000 - 0.8
+ );
 
-    const begin = ctx.currentTime + start;
-    const end = begin + duration;
+ const tone = (frequency, start, duration, volume, type = 'sine') => {
 
-    gain.gain.setValueAtTime(0.0001, begin);
-    gain.gain.exponentialRampToValueAtTime(
-     Math.max(volume, 0.001), begin + 0.05
-    );
-    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  if (start + duration <= elapsed) return;
 
-    osc.connect(gain);
-    gain.connect(master);
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
 
-    osc.start(begin);
-    osc.stop(end + 0.02);
-   };
+  osc.type = type;
 
-   // Ambiente cinematografico
+  const delay = Math.max(0, start - elapsed);
+
+  const remaining = Math.min(
+   duration,
+   start + duration - Math.max(start, elapsed)
+  );
+
+  const begin = ctx.currentTime + delay;
+  const end = begin + remaining;
+
+  osc.frequency.setValueAtTime(frequency, begin);
+
+  gain.gain.setValueAtTime(0.0001, begin);
+
+  const attack = Math.min(0.05, remaining / 3);
+
+  gain.gain.exponentialRampToValueAtTime(
+   Math.max(volume, 0.001),
+   begin + attack
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+   0.0001,
+   end
+  );
+
+  osc.connect(gain);
+  gain.connect(master);
+
+  osc.start(begin);
+  osc.stop(end + 0.02);
+ };
+
+ // Ambiente cinematografico
    tone(55, 0, 2.5, 0.18);
    tone(110, 0.2, 2.2, 0.07);
 
@@ -90,13 +116,13 @@
    tone(660, 3.0, 1.0, 0.07, 'triangle');
 
    // Impacto epico
-   tone(65, 4.0, 1.4, 0.28);
-   tone(130, 4.0, 1.0, 0.14, 'triangle');
+   tone(65, 3.2, 1.4, 0.28);
+   tone(130, 3.2, 1.0, 0.14, 'triangle');
 
    // Final brillante
-   tone(523.25, 4.5, 1.8, 0.08);
-   tone(659.25, 4.7, 1.7, 0.07);
-   tone(783.99, 4.9, 1.8, 0.06);
+   tone(523.25, 3.7, 1.8, 0.08);
+   tone(659.25, 3.9, 1.7, 0.07);
+   tone(783.99, 4.1, 1.8, 0.06);
 
    if (ctx.state === 'suspended') {
     ctx.resume().catch(() => {});
@@ -208,7 +234,8 @@
         ? options.onComplete
         : null,
       audioEnabled: true,
- audioContext: null
+ audioContext: null,
+ startedAt: performance.now()
     };
 
     active = state;
