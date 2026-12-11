@@ -166,6 +166,19 @@
         <div class="section-head"><div><small>GESTIÓN DE EVENTOS</small><h2>🎉 Mis eventos</h2></div><button id="newEventButton" class="tool-button" type="button">＋ Nuevo evento</button></div>
         <div class="event-switcher-row"><select id="eventSelector" aria-label="Seleccionar evento"></select><button id="copyEventLink" class="tool-button" type="button">🔗 Copiar enlace</button><button id="showEventQr" class="tool-button" type="button">▦ Ver QR</button><button id="toggleEventActive" class="tool-button" type="button">⏸ Pausar evento</button></div>
         <div id="eventManagerMeta" class="event-manager-meta"></div>
+ <section id="entranceStylePanel" class="entrance-style-panel" style="padding:14px;margin:12px 0;border:1px solid #7753b8;border-radius:14px">
+  <h3>🎶 Música de entrada</h3>
+  <p>Elige la bienvenida de este evento. Electro es el estilo predeterminado.</p>
+  <label for="entranceStyleSelect">Estilo musical</label>
+  <select id="entranceStyleSelect">
+   <option value="electro">⚡ Electro Party · 128 BPM</option>
+   <option value="reggaeton">🔥 Reggaetón Old School · 95 BPM</option>
+   <option value="cumbia">🪇 Cumbia Party · 105 BPM</option>
+  </select>
+  <button type="button" id="entranceStylePreview" class="tool-button">▶ Vista previa</button>
+  <button type="button" id="entranceStyleSave" class="primary">💾 Guardar estilo</button>
+  <p id="entranceStyleNotice" role="status" aria-live="polite"></p>
+ </section>
         <button id="customizeEventButton" class="customize-event-button" type="button">🎨 Personalizar evento</button>
         <form id="eventThemeForm" class="event-theme-form" hidden>
           <div class="theme-form-head"><div><small>IDENTIDAD DEL EVENTO</small><h3>🎨 Nombre, color y estilo</h3></div><button id="closeThemeForm" type="button" aria-label="Cerrar">×</button></div>

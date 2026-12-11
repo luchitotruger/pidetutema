@@ -1399,6 +1399,7 @@ if(sessionStorage.getItem(entranceKey)!=='done' &&
 
  try{
    window.PideTuTemaEntrance.start('dj',{
+ musicStyle: selectedEntranceStyle(),
      djName:session.user.email.split('@')[0],
      onComplete:()=>{
        sessionStorage.setItem(entranceKey,'done');
@@ -1429,6 +1430,54 @@ function renderLayoutChoices(){if(!el.layoutChoices)return;el.layoutChoices.quer
 function applyEventTheme(e=currentEvent){const t=themeForEvent(e),root=document.body.style;root.setProperty('--event-primary',t.primary);root.setProperty('--event-secondary',t.secondary);root.setProperty('--event-accent',t.accent);document.body.classList.add('event-themed');if(el.eventName)el.eventName.textContent=t.displayName.toUpperCase()+' ✨';if(el.screenEventName)el.screenEventName.textContent=t.displayName;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t.primary);applyGuestLayout(e)}
 function renderThemeChoices(){el.themeChoices.innerHTML=Object.entries(eventThemes).map(([key,t])=>`<button type="button" class="theme-choice ${key===selectedThemeKey?'active':''}" data-theme="${key}"><span class="theme-swatches"><i style="background:${t.primary}"></i><i style="background:${t.secondary}"></i><i style="background:${t.accent}"></i></span><b>${t.label}</b></button>`).join('');el.themeChoices.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{selectedThemeKey=b.dataset.theme;const t=eventThemes[selectedThemeKey];if(selectedThemeKey!=='custom'){el.themePrimary.value=t.primary;el.themeSecondary.value=t.secondary;el.themeAccent.value=t.accent}el.customColors.hidden=selectedThemeKey!=='custom';renderThemeChoices();renderThemePreview()})}
 function renderThemePreview(){const t=selectedThemeKey==='custom'?{primary:el.themePrimary.value,secondary:el.themeSecondary.value,accent:el.themeAccent.value}:eventThemes[selectedThemeKey];el.themePreview.style.setProperty('--preview-primary',t.primary);el.themePreview.style.setProperty('--preview-secondary',t.secondary);el.themePreview.style.setProperty('--preview-accent',t.accent);el.themePreviewName.textContent=el.eventDisplayName.value.trim()||currentEvent?.name||'Pide Tu Tema'}
+// V5.77.1 EVENT MUSIC: selector DJ, previsualización y persistencia por evento.
+function selectedEntranceStyle() {
+ const v = currentEvent?.entrance_music_style;
+ return ['electro','reggaeton','cumbia'].includes(v) ? v : 'electro';
+}
+function bindEntranceStyleControls() {
+ const select = document.getElementById('entranceStyleSelect');
+ const preview = document.getElementById('entranceStylePreview');
+ const save = document.getElementById('entranceStyleSave');
+ const notice = document.getElementById('entranceStyleNotice');
+ if (!select || !preview || !save || !notice) return;
+ const sync = () => {
+  select.value = selectedEntranceStyle();
+  notice.textContent = currentEvent ? '' : 'Selecciona un evento primero.';
+ };
+ select.addEventListener('focus', sync);
+ document.getElementById('eventSelector')?.addEventListener('change', () => setTimeout(sync, 0));
+ preview.addEventListener('click', () => {
+  if (!currentEvent) { notice.textContent = 'Selecciona un evento primero.'; return; }
+  window.PideTuTemaEntrance?.start('guest', {
+   musicStyle: select.value,
+   eventName: currentEvent.display_name || currentEvent.name || 'TU EVENTO'
+  });
+ });
+ save.addEventListener('click', async () => {
+  if (!db || !session?.user || !currentEvent) { notice.textContent = 'Selecciona un evento e inicia sesión.'; return; }
+  const style = select.value;
+  if (!['electro','reggaeton','cumbia'].includes(style)) return;
+  save.disabled = true; notice.textContent = 'Guardando estilo…';
+  try {
+   const { data, error } = await db.from('events')
+    .update({ entrance_music_style: style })
+    .eq('id', currentEvent.id).eq('owner_id', session.user.id)
+    .select('id,entrance_music_style').maybeSingle();
+   if (error) throw error;
+   if (!data) throw new Error('No se autorizó la actualización del evento.');
+   currentEvent.entrance_music_style = data.entrance_music_style;
+   const owned = ownedEvents.find(e => e.id === currentEvent.id);
+   if (owned) owned.entrance_music_style = data.entrance_music_style;
+   notice.textContent = '✅ Estilo guardado para este evento.';
+  } catch (err) { notice.textContent = 'Error: ' + err.message; }
+  finally { save.disabled = false; }
+ });
+ sync();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindEntranceStyleControls, {once:true});
+else bindEntranceStyleControls();
+
 function openThemeEditor(){if(!currentEvent)return;const t=themeForEvent();selectedThemeKey=t.key;selectedLayoutMode=normalizeLayoutMode(currentEvent.layout_mode);el.eventDisplayName.value=t.displayName;el.themePrimary.value=t.primary;el.themeSecondary.value=t.secondary;el.themeAccent.value=t.accent;el.customColors.hidden=selectedThemeKey!=='custom';el.eventThemeForm.hidden=false;renderThemeChoices();renderLayoutChoices();renderThemePreview()}
 async function saveEventTheme(e){e.preventDefault();if(!session||!currentEvent)return;const base=selectedThemeKey==='custom'?{primary:el.themePrimary.value,secondary:el.themeSecondary.value,accent:el.themeAccent.value}:eventThemes[selectedThemeKey],display=el.eventDisplayName.value.trim()||currentEvent.name;el.themeNotice.textContent='Guardando diseño…';const {error}=await db.from('events').update({display_name:display,theme_key:selectedThemeKey,color_primary:base.primary,color_secondary:base.secondary,color_accent:base.accent,layout_mode:selectedLayoutMode}).eq('id',currentEvent.id);if(error){el.themeNotice.textContent=error.message;return}Object.assign(currentEvent,{display_name:display,theme_key:selectedThemeKey,color_primary:base.primary,color_secondary:base.secondary,color_accent:base.accent,layout_mode:selectedLayoutMode});const owned=ownedEvents.find(x=>x.id===currentEvent.id);if(owned)Object.assign(owned,currentEvent);applyEventTheme();renderEventManager();renderScreenMode();el.themeNotice.textContent='✓ Diseño guardado';toast('🎨 Diseño actualizado',display,'success')}
 function applyMultiDjNavigation(){
@@ -1497,6 +1546,7 @@ if (
  } else {
   try {
    window.PideTuTemaEntrance.start('guest', {
+ musicStyle: selectedEntranceStyle(),
     eventName: currentEvent?.display_name || currentEvent?.name || 'TU EVENTO',
     onComplete: () => {
      sessionStorage.setItem(key, 'done');
