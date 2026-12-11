@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.77.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.77.2";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1431,8 +1431,16 @@ function applyEventTheme(e=currentEvent){const t=themeForEvent(e),root=document.
 function renderThemeChoices(){el.themeChoices.innerHTML=Object.entries(eventThemes).map(([key,t])=>`<button type="button" class="theme-choice ${key===selectedThemeKey?'active':''}" data-theme="${key}"><span class="theme-swatches"><i style="background:${t.primary}"></i><i style="background:${t.secondary}"></i><i style="background:${t.accent}"></i></span><b>${t.label}</b></button>`).join('');el.themeChoices.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{selectedThemeKey=b.dataset.theme;const t=eventThemes[selectedThemeKey];if(selectedThemeKey!=='custom'){el.themePrimary.value=t.primary;el.themeSecondary.value=t.secondary;el.themeAccent.value=t.accent}el.customColors.hidden=selectedThemeKey!=='custom';renderThemeChoices();renderThemePreview()})}
 function renderThemePreview(){const t=selectedThemeKey==='custom'?{primary:el.themePrimary.value,secondary:el.themeSecondary.value,accent:el.themeAccent.value}:eventThemes[selectedThemeKey];el.themePreview.style.setProperty('--preview-primary',t.primary);el.themePreview.style.setProperty('--preview-secondary',t.secondary);el.themePreview.style.setProperty('--preview-accent',t.accent);el.themePreviewName.textContent=el.eventDisplayName.value.trim()||currentEvent?.name||'Pide Tu Tema'}
 // V5.77.1 EVENT MUSIC: selector DJ, previsualización y persistencia por evento.
+function entranceSelectedEvent() {
+ if (currentEvent) return currentEvent;
+
+ const slug = document.getElementById('eventSelector')?.value;
+
+ return ownedEvents.find(event => event.slug === slug) || null;
+}
+
 function selectedEntranceStyle() {
- const v = currentEvent?.entrance_music_style;
+ const v = entranceSelectedEvent()?.entrance_music_style;
  return ['electro','reggaeton','cumbia'].includes(v) ? v : 'electro';
 }
 function bindEntranceStyleControls() {
@@ -1448,26 +1456,34 @@ function bindEntranceStyleControls() {
  select.addEventListener('focus', sync);
  document.getElementById('eventSelector')?.addEventListener('change', () => setTimeout(sync, 0));
  preview.addEventListener('click', () => {
-  if (!currentEvent) { notice.textContent = 'Selecciona un evento primero.'; return; }
+  const event = entranceSelectedEvent();
+
+  if (!event) {
+   notice.textContent = 'Selecciona un evento primero.';
+   return;
+  }
+
   window.PideTuTemaEntrance?.start('guest', {
    musicStyle: select.value,
-   eventName: currentEvent.display_name || currentEvent.name || 'TU EVENTO'
+   eventName: event.display_name || event.name || 'TU EVENTO'
   });
  });
+
  save.addEventListener('click', async () => {
-  if (!db || !session?.user || !currentEvent) { notice.textContent = 'Selecciona un evento e inicia sesión.'; return; }
+  const event = entranceSelectedEvent();
+  if (!db || !session?.user || !event) { notice.textContent = 'Selecciona un evento e inicia sesión.'; return; }
   const style = select.value;
   if (!['electro','reggaeton','cumbia'].includes(style)) return;
   save.disabled = true; notice.textContent = 'Guardando estilo…';
   try {
    const { data, error } = await db.from('events')
     .update({ entrance_music_style: style })
-    .eq('id', currentEvent.id).eq('owner_id', session.user.id)
+    .eq('id', event.id).eq('owner_id', session.user.id)
     .select('id,entrance_music_style').maybeSingle();
    if (error) throw error;
    if (!data) throw new Error('No se autorizó la actualización del evento.');
-   currentEvent.entrance_music_style = data.entrance_music_style;
-   const owned = ownedEvents.find(e => e.id === currentEvent.id);
+   event.entrance_music_style = data.entrance_music_style;
+   const owned = ownedEvents.find(e => e.id === event.id);
    if (owned) owned.entrance_music_style = data.entrance_music_style;
    notice.textContent = '✅ Estilo guardado para este evento.';
   } catch (err) { notice.textContent = 'Error: ' + err.message; }
@@ -1475,8 +1491,7 @@ function bindEntranceStyleControls() {
  });
  sync();
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindEntranceStyleControls, {once:true});
-else bindEntranceStyleControls();
+bindEntranceStyleControls();
 
 function openThemeEditor(){if(!currentEvent)return;const t=themeForEvent();selectedThemeKey=t.key;selectedLayoutMode=normalizeLayoutMode(currentEvent.layout_mode);el.eventDisplayName.value=t.displayName;el.themePrimary.value=t.primary;el.themeSecondary.value=t.secondary;el.themeAccent.value=t.accent;el.customColors.hidden=selectedThemeKey!=='custom';el.eventThemeForm.hidden=false;renderThemeChoices();renderLayoutChoices();renderThemePreview()}
 async function saveEventTheme(e){e.preventDefault();if(!session||!currentEvent)return;const base=selectedThemeKey==='custom'?{primary:el.themePrimary.value,secondary:el.themeSecondary.value,accent:el.themeAccent.value}:eventThemes[selectedThemeKey],display=el.eventDisplayName.value.trim()||currentEvent.name;el.themeNotice.textContent='Guardando diseño…';const {error}=await db.from('events').update({display_name:display,theme_key:selectedThemeKey,color_primary:base.primary,color_secondary:base.secondary,color_accent:base.accent,layout_mode:selectedLayoutMode}).eq('id',currentEvent.id);if(error){el.themeNotice.textContent=error.message;return}Object.assign(currentEvent,{display_name:display,theme_key:selectedThemeKey,color_primary:base.primary,color_secondary:base.secondary,color_accent:base.accent,layout_mode:selectedLayoutMode});const owned=ownedEvents.find(x=>x.id===currentEvent.id);if(owned)Object.assign(owned,currentEvent);applyEventTheme();renderEventManager();renderScreenMode();el.themeNotice.textContent='✓ Diseño guardado';toast('🎨 Diseño actualizado',display,'success')}
@@ -1515,7 +1530,7 @@ async function load(){if(!db){setNotice('Falta configurar Supabase.',true);retur
   }
   await showPublicEventLanding();
   return;
-}const {data:e,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode,hub_options').eq('slug',slug).maybeSingle();if(error||!e){setNotice('Evento no disponible.',true);return}if(!e.is_active){const {data:s}=await db.auth.getSession();if(!s.session||s.session.user.id!==e.owner_id){setNotice('Este evento está pausado.',true);return}}currentEvent=e;
+}const {data:e,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode,entrance_music_style,hub_options').eq('slug',slug).maybeSingle();if(error||!e){setNotice('Evento no disponible.',true);return}if(!e.is_active){const {data:s}=await db.auth.getSession();if(!s.session||s.session.user.id!==e.owner_id){setNotice('Este evento está pausado.',true);return}}currentEvent=e;
 eventId=e.id;
 /* V5.74.5 · Entrada inmersiva de invitados */
 let guestEntranceFinished = false;
@@ -1571,7 +1586,7 @@ async function invokeEventCleanup(action){const {data:s,error:se}=await db.auth.
 async function loadEventCleanupStats(){if(!session||!eventId||!el.eventCleanupCenter)return;el.eventCleanupNotice.textContent='Calculando datos del evento…';try{const d=await invokeEventCleanup('stats'),s=d.stats||{};el.eventCleanupTitle.textContent=d.event_name||currentEvent?.name||'Evento actual';el.cleanupTotalRows.textContent=Number(s.total_rows)||0;el.cleanupPhotoBytes.textContent=formatCleanupBytes(s.photo_bytes);el.eventCleanupKpis.innerHTML=EVENT_CLEANUP_MODULES.map(([k,ico,label])=>`<article><span>${ico}</span><b>${Number(s[k])||0}</b><small>${label}</small></article>`).join('');el.cleanupModules.innerHTML=EVENT_CLEANUP_MODULES.map(([k,ico,label])=>`<div class="cleanup-module"><span>${ico} <b>${label}</b><small>${k==='photos'?formatCleanupBytes(s.photo_bytes):`${Number(s[k])||0} registros`}</small></span><button type="button" data-cleanup-module="${k}" ${(Number(s[k])||0)?'':'disabled'}>🗑️ LIMPIAR</button></div>`).join('');el.eventCleanupNotice.textContent=''}catch(e){el.eventCleanupNotice.textContent=e.message}}
 async function cleanupEventModule(key){const m=EVENT_CLEANUP_MODULES.find(x=>x[0]===key);if(!m)return;if(!confirm(`¿Limpiar ${m[2]} de este evento?\n\nEsta acción es permanente.`))return;el.eventCleanupNotice.textContent=`Limpiando ${m[2]}…`;try{const d=await invokeEventCleanup(`cleanup_${key}`);el.eventCleanupNotice.textContent=`✅ ${d.deleted_rows||0} registro(s) eliminados${d.freed_bytes?` · ${formatCleanupBytes(d.freed_bytes)} liberados`:''}`;toast('🧹 Limpieza completada',m[2],'success');await loadEventCleanupStats()}catch(e){el.eventCleanupNotice.textContent=e.message}}
 async function cleanupWholeEvent(){const first=confirm('⚠️ LIMPIEZA COMPLETA\n\nSe eliminarán TODOS los datos operacionales de esta fiesta.\n\nEl evento y su configuración se conservarán.\n\n¿Continuar?');if(!first)return;const typed=prompt('Escribe ELIMINAR para confirmar:','');if(typed!=='ELIMINAR'){el.eventCleanupNotice.textContent='Cancelado. Debes escribir ELIMINAR exactamente.';return}el.cleanupAllEvent.disabled=true;el.eventCleanupNotice.textContent='Creando resumen histórico y limpiando evento…';try{const d=await invokeEventCleanup('cleanup_all');el.eventCleanupNotice.textContent=`✅ Evento limpiado: ${d.deleted_rows||0} registros · ${formatCleanupBytes(d.freed_bytes)} liberados`;toast('🏁 Evento limpiado','Resumen histórico conservado','success');await loadEventCleanupStats()}catch(e){el.eventCleanupNotice.textContent=e.message}finally{el.cleanupAllEvent.disabled=false}}
-async function loadOwnedEvents(){if(!session)return;const {data,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,created_at,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode').eq('owner_id',session.user.id).order('event_date',{ascending:false});if(error){toast('No se pudieron cargar tus eventos',error.message,'error');return}ownedEvents=data||[];renderEventManager()}
+async function loadOwnedEvents(){if(!session)return;const {data,error}=await db.from('events').select('id,name,slug,event_date,is_active,featured_request_id,owner_id,created_at,display_name,theme_key,color_primary,color_secondary,color_accent,layout_mode,entrance_music_style').eq('owner_id',session.user.id).order('event_date',{ascending:false});if(error){toast('No se pudieron cargar tus eventos',error.message,'error');return}ownedEvents=data||[];renderEventManager()}
 function renderEventManager(){if(!el.eventSelector)return;const list=ownedEvents.length?ownedEvents:(currentEvent?[currentEvent]:[]);el.eventSelector.innerHTML=list.map(e=>`<option value="${esc(e.slug)}" ${currentEvent&&e.id===currentEvent.id?'selected':''}>${esc(e.display_name||e.name)}${e.is_active?'':' · Pausado'}</option>`).join('');if(!currentEvent){el.eventManagerMeta.innerHTML='';return}const when=currentEvent.event_date?new Date(currentEvent.event_date).toLocaleString('es-CL',{dateStyle:'medium',timeStyle:'short'}):'Sin fecha';el.eventManagerMeta.innerHTML=`<span class="event-meta-pill ${currentEvent.is_active?'active':'paused'}">${currentEvent.is_active?'● Activo':'⏸ Pausado'}</span><span class="event-meta-pill">📅 ${esc(when)}</span><span class="event-meta-pill">🔗 ${esc(currentEvent.slug)}</span>`;el.toggleEventActive.textContent=currentEvent.is_active?'⏸ Pausar evento':'▶ Activar evento'}
 function slugifyEventName(name){return String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)}
 async function switchEvent(slug){if(!slug||slug===currentEvent?.slug)return;const u=new URL(location.href);u.searchParams.set('evento',slug);u.searchParams.delete('modo');u.searchParams.set('panel','dj');location.href=u.toString()}
