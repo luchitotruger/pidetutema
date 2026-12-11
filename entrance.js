@@ -49,9 +49,13 @@
  function playRecordedEntrance(state) {
   if (!state.audioEnabled || state.recordedAudio || state.audioContext) return;
   const style = ['electro','reggaeton','cumbia'].includes(state.musicStyle) ? state.musicStyle : 'electro';
-  const audioFile = style === 'cumbia'
-  ? 'nuncamefaltes.mp3'
-  : 'entrada_' + style + '.wav';
+  const audioFiles = {
+    electro: 'tecno.mp3',
+    reggaeton: 'gasolina.mp3',
+    cumbia: 'nuncamefaltes.mp3'
+  };
+
+  const audioFile = audioFiles[style] || audioFiles.electro;
 
   const audio = new Audio('audio-v578/' + audioFile);
   audio.preload = 'auto';
