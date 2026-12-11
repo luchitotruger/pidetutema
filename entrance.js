@@ -49,7 +49,11 @@
  function playRecordedEntrance(state) {
   if (!state.audioEnabled || state.recordedAudio || state.audioContext) return;
   const style = ['electro','reggaeton','cumbia'].includes(state.musicStyle) ? state.musicStyle : 'electro';
-  const audio = new Audio('audio-v578/entrada_' + style + '.wav');
+  const audioFile = style === 'cumbia'
+  ? 'nuncamefaltes.mp3'
+  : 'entrada_' + style + '.wav';
+
+  const audio = new Audio('audio-v578/' + audioFile);
   audio.preload = 'auto';
   audio.volume = 0.68;
   // Alineación con el reloj visual: bienvenida a los 4 segundos.
