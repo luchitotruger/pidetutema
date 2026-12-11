@@ -28,7 +28,12 @@
 
 
  function stopEpicAudio(state) {
-  if (!state?.audioContext) return;
+  if (state?.recordedAudio) {
+  state.recordedAudio.pause();
+  state.recordedAudio.currentTime = 0;
+  state.recordedAudio = null;
+ }
+ if (!state?.audioContext) return;
 
   const ctx = state.audioContext;
   state.audioContext = null;
@@ -40,6 +45,24 @@
   }
  }
 
+ // V5.78 DJ POWER: pistas originales independientes por estilo.
+ function playRecordedEntrance(state) {
+  if (!state.audioEnabled || state.recordedAudio || state.audioContext) return;
+  const style = ['electro','reggaeton','cumbia'].includes(state.musicStyle) ? state.musicStyle : 'electro';
+  const audio = new Audio('audio-v578/entrada_' + style + '.wav');
+  audio.preload = 'auto';
+  audio.volume = 0.68;
+  // Alineación con el reloj visual: bienvenida a los 4 segundos.
+  const elapsed = Math.max(0, (performance.now() - state.startedAt) / 1000);
+  if (elapsed >= 8.2) return;
+  audio.currentTime = Math.min(8.1, elapsed);
+  state.recordedAudio = audio;
+  audio.play().catch(error => {
+   console.warn('Audio DJ Power bloqueado:', error);
+   if (state.recordedAudio === audio) state.recordedAudio = null;
+   audio.pause();
+  });
+ }
  function playEpicAudio(state) {
   if (!state.audioEnabled || state.audioContext) return;
 
@@ -411,6 +434,7 @@
       musicStyle: ['electro', 'reggaeton', 'cumbia'].includes(options.musicStyle) ? options.musicStyle : 'electro',
  audioEnabled: true,
  audioContext: null,
+ recordedAudio: null,
  startedAt: performance.now()
     };
 
@@ -437,7 +461,7 @@
   if (!state.audioEnabled) {
    stopEpicAudio(state);
   } else if (active === state) {
-   playEpicAudio(state);
+   playRecordedEntrance(state);
   }
  };
 
@@ -450,7 +474,7 @@
       if (active !== state) return;
 
       scene.classList.add('playing');
-      playEpicAudio(state);
+      playRecordedEntrance(state);
     }, 800));
 
     state.timers.push(setTimeout(() => {
