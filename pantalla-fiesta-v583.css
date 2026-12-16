@@ -1,0 +1,30 @@
+/* V5.83: solo Pantalla Fiesta; preserva overlays existentes */
+#screenMode[data-v583-layout="protagonist"] #screenScene .party-scene-inner{width:min(1700px,98%)}
+#screenMode[data-v583-layout="show"] #screenScene .party-scene-inner{width:100%;max-width:none}
+#screenMode[data-v583-layout="mosaic"] #screenScene .party-scene-inner{width:min(1600px,98%)}
+#screenMode #screenScene .party-artwork img{max-height:45vh;object-fit:contain}
+#screenMode #screenScene .party-title{overflow-wrap:anywhere}
+#screenMode .v583-side{min-width:0;padding:clamp(14px,2vw,30px);border:1px solid #ffffff33;border-radius:22px;background:#100a21cc;color:#fff}
+#screenMode .v583-side h3{font-size:clamp(22px,2.5vw,40px)}
+#screenMode .v583-side p{font-size:clamp(18px,1.7vw,28px)}
+#screenMode[data-v583-mode="simultaneous"] #screenScene{display:grid;grid-template-columns:minmax(0,7fr) minmax(260px,3fr);gap:clamp(12px,2vw,32px);align-items:stretch}
+#screenMode[data-v583-mode="simultaneous"][data-v583-layout="mosaic"] #screenScene{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#screenMode[data-v583-mode="simultaneous"] #screenScene .party-scene-inner{min-width:0}
+#screenMode[data-v583-layout="show"] .screen-header{opacity:.8}
+#screenMode .v583-side .party-list-row{padding:10px;font-size:.8em}
+.v583-panel{margin:16px 0;padding:18px;border:1px solid #8067b5;border-radius:16px;background:#211737;color:#fff}
+.v583-panel .v583-row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:end}
+.v583-panel label{display:grid;gap:5px}.v583-panel select{min-height:40px}
+.v583-panel .v583-sections{display:flex;flex-wrap:wrap;gap:10px}.v583-panel .v583-sections label{display:flex;align-items:center;gap:6px}
+.v583-panel button{padding:10px 14px;border-radius:10px;cursor:pointer}.v583-panel button:focus-visible{outline:3px solid #facc15}
+.v583-preview{padding:14px;border:1px dashed #b8a5d6;border-radius:12px;min-height:65px}
+@media(max-width:900px){#screenMode[data-v583-mode="simultaneous"] #screenScene{grid-template-columns:1fr}.v583-side{display:none}}
+@media(prefers-reduced-motion:reduce){#screenMode #screenScene{animation:none}}
+
+/* V5.83 corrección integrada: datos secundarios reales */
+#screenMode .v583-side{overflow:auto;align-self:stretch;max-height:100%;display:flex;flex-direction:column;gap:14px}
+#screenMode .v583-data-row{padding:14px 10px;border-bottom:1px solid #ffffff30;overflow-wrap:anywhere}
+#screenMode .v583-data-row strong{display:block;font-size:clamp(19px,2vw,32px);line-height:1.15}
+#screenMode .v583-data-row small{display:block;font-size:clamp(15px,1.3vw,23px);color:#ddd1ed;margin-top:7px}
+#screenMode .v583-mini-qr{width:180px;max-width:100%;background:white;padding:10px;border-radius:16px}
+#screenMode[data-v583-layout="show"] #screenScene{display:grid;grid-template-columns:1fr}
