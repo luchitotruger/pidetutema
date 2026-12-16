@@ -447,6 +447,17 @@
     };
 
     active = state;
+ // V5.80 ENTRADA VIP
+ skip.style.visibility = 'hidden';
+ state.timers.push(setTimeout(() => { skip.style.visibility = 'visible'; }, 3000));
+ if (!isDj) state.timers.push(setTimeout(() => {
+ if (active !== state) return;
+ scene.classList.add('vip-final');
+ subtitle.textContent = '✨ ¡Ya estás dentro! La fiesta te espera ✨';
+ }, 6000));
+ container.addEventListener('pointerdown', () => {
+ if (active === state && state.audioEnabled && !state.recordedAudio && !state.audioContext) playRecordedEntrance(state);
+ }, { once: true });
 
     skip.onclick = () => {
       if (active === state) close();
@@ -474,9 +485,11 @@
  };
 
  if (reduced) {
-      close();
-      return;
-    }
+ // V5.80: version suave en lugar de cerrar al instante
+ scene.classList.add('reduced', 'playing', 'welcome');
+ state.timers.push(setTimeout(() => { if (active === state) close(); }, 6500));
+ return;
+ }
 
     state.timers.push(setTimeout(() => {
       if (active !== state) return;

@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.78.3";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.80.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1925,3 +1925,51 @@ async function deleteCurrentEventV579(){
  }catch(e){toast('No se pudo eliminar',e.message,'error');btn.disabled=false;btn.textContent='🗑️ Eliminar evento'}
 }
 el.deleteEventButton?.addEventListener('click',deleteCurrentEventV579);
+
+// V5.80 RANKING GLOBAL + EFECTOS
+(()=>{
+const st=document.createElement('style');st.id='v580-style';st.textContent=`
+.v580-open{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0;padding:12px 14px;border:1px solid rgba(255,213,106,.55);border-radius:14px;background:linear-gradient(90deg,#3b2a6e,#6b3fb8);color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 0 18px rgba(212,175,55,.25)}
+.v580-open:focus-visible,.v580-ask:focus-visible,.v580-x:focus-visible{outline:3px solid #ffd56a;outline-offset:2px}
+.v580-sheet{position:fixed;inset:0;z-index:9000}
+.v580-backdrop{position:absolute;inset:0;background:rgba(5,4,15,.6);opacity:0;transition:opacity .25s}
+.v580-panel{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:linear-gradient(160deg,#141030,#2a1d55);color:#fff;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+.v580-sheet.open .v580-backdrop{opacity:1}.v580-sheet.open .v580-panel{transform:none}
+.v580-panel header{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.v580-panel header small{color:#c9b7ff;letter-spacing:2px;font-size:11px}
+.v580-panel h2{margin:4px 0;font-size:21px}.v580-panel header p{margin:0;color:#bfb9d5;font-size:13px}
+.v580-x{background:#ffffff1a;border:0;color:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;flex:none}
+.v580-row{display:flex;align-items:center;gap:10px;background:#ffffff10;border:1px solid #ffffff1c;border-radius:14px;padding:9px;margin:7px 0}
+.v580-row.top{border-color:rgba(255,213,106,.55);background:linear-gradient(90deg,rgba(255,213,106,.14),#ffffff0d)}
+.v580-pos{min-width:30px;text-align:center;font-weight:900;color:#ffd56a;font-size:18px}
+.v580-row img,.v580-noart{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none;display:grid;place-items:center;background:#ffffff14;font-style:normal}
+.v580-info{flex:1;min-width:0}.v580-info b,.v580-info small,.v580-info em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v580-info small{color:#c3bdd7;font-size:12px}.v580-info em{font-style:normal;font-size:11px;color:#f9d68a}
+.v580-ask{flex:none;background:#f4c94c;color:#1c1730;border:0;border-radius:10px;padding:9px 10px;font-weight:800;font-size:13px}
+.v580-ask.done{background:#34d399}.v580-msg{text-align:center;padding:24px 8px}
+.v580-hearts{position:fixed;inset:0;pointer-events:none;z-index:9500;overflow:hidden}
+.v580-hearts span{position:absolute;bottom:-40px;animation:v580Up 1.6s ease-out forwards}
+@keyframes v580Up{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-85vh) scale(1.2) rotate(18deg);opacity:0}}
+.v580-vinyl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9600;width:min(86vw,320px);padding:22px 18px;border-radius:22px;text-align:center;background:linear-gradient(160deg,#1b1440,#3b2380);color:#fff;border:1px solid rgba(255,213,106,.6);box-shadow:0 0 40px rgba(212,175,55,.45);animation:v580Pop .45s cubic-bezier(.2,.9,.3,1.4) both}
+.v580-vinyl b{display:block;margin-top:12px;color:#ffd56a;font-size:22px}.v580-vinyl strong{display:block;font-size:17px;margin-top:4px}.v580-vinyl small{display:block;color:#c3bdd7}
+.v580-vinyl em{display:inline-block;margin-top:10px;font-style:normal;font-size:12px;background:#ffd56a;color:#1c1730;border-radius:999px;padding:4px 10px;font-weight:800}
+.v580-disc{width:120px;height:120px;margin:0 auto;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 3px,#222 3px 5px);display:grid;place-items:center;animation:v580Spin 1.1s linear infinite;box-shadow:0 0 0 4px #ffd56a55}
+.v580-disc span{width:40px;height:40px;border-radius:50%;background:#ffd56a;display:grid;place-items:center;font-size:18px}
+@keyframes v580Spin{to{transform:rotate(360deg)}}
+@keyframes v580Pop{0%{transform:translate(-50%,-50%) scale(.5);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.v580-disc,.v580-vinyl{animation:none!important}.v580-panel,.v580-backdrop{transition:none!important}}
+`;document.head.appendChild(st);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hearts(){if(reduced)return;const box=document.createElement('div');box.className='v580-hearts';box.setAttribute('aria-hidden','true');const ic=['❤️','💖','💜','💛','🔥'];for(let i=0;i<14;i++){const s=document.createElement('span');s.textContent=ic[i%ic.length];s.style.left=(8+Math.random()*84)+'%';s.style.animationDelay=(Math.random()*.35)+'s';s.style.fontSize=(18+Math.random()*18)+'px';box.appendChild(s)}document.body.appendChild(box);setTimeout(()=>box.remove(),2100)}
+function vinyl(s,pos){const o=document.createElement('div');o.className='v580-vinyl';o.setAttribute('role','status');o.innerHTML=`<div class="v580-disc"><span>🎵</span></div><b>¡Pedida!</b><strong>${esc(s.title)}</strong><small>${esc(s.artist||'')}</small>${pos?`<em>#${pos} del Ranking PIDE TU TEMA</em>`:''}`;o.addEventListener('click',()=>o.remove());document.body.appendChild(o);navigator.vibrate?.([30,40,30]);setTimeout(()=>o.remove(),2600)}
+let tries=0;const patch=()=>{try{if(!db||db.__v580)return true;const orig=db.rpc.bind(db);db.rpc=function(n,a,o){const b=orig(n,a,o);if(n!=='vote_song_v52'||!b||typeof b.then!=='function')return b;const t=b.then.bind(b);b.then=(ok,ko)=>t(r=>{try{if(r&&!r.error)hearts()}catch(_){}return r}).then(ok,ko);return b};db.__v580=true;return true}catch(e){console.warn('V5.80 fx',e);return true}};
+if(!patch()){const iv=setInterval(()=>{if(patch()||++tries>15)clearInterval(iv)},1000)}
+let rows=[],sheet=null;
+function openRanking(){if(!sheet){sheet=document.createElement('div');sheet.className='v580-sheet';sheet.hidden=true;sheet.innerHTML=`<div class="v580-backdrop" data-v580-close></div><section class="v580-panel" role="dialog" aria-modal="true" aria-labelledby="v580Title"><header><div><small>PIDE TU TEMA</small><h2 id="v580Title">🏆 Las más pedidas</h2><p>Lo que más se baila en todas las fiestas</p></div><button type="button" class="v580-x" data-v580-close aria-label="Cerrar">✕</button></header><div class="v580-list" aria-live="polite"></div></section>`;sheet.addEventListener('click',onClick);document.body.appendChild(sheet)}sheet.hidden=false;requestAnimationFrame(()=>sheet.classList.add('open'));load()}
+function closeRanking(){if(!sheet)return;sheet.classList.remove('open');setTimeout(()=>{sheet.hidden=true},260)}
+async function load(){const list=sheet.querySelector('.v580-list');list.innerHTML='<p class="v580-msg">Cargando ranking…</p>';try{if(!db)throw new Error('Conectando con la fiesta…');const {data,error}=await db.rpc('get_global_ranking_v580',{p_limit:20});if(error)throw error;rows=data||[];if(!rows.length){list.innerHTML='<p class="v580-msg">Aún no hay canciones en el ranking. ¡Sé el primero en pedir! 🎶</p>';return}list.innerHTML=rows.map((s,i)=>`<article class="v580-row${i<3?' top':''}"><span class="v580-pos">${i<3?['🥇','🥈','🥉'][i]:String(i+1).padStart(2,'0')}</span>${s.artwork_url?`<img src="${esc(s.artwork_url)}" alt="" loading="lazy">`:'<i class="v580-noart">🎵</i>'}<div class="v580-info"><b>${esc(s.title)}</b><small>${esc(s.artist||'')}</small><em>${Number(s.total_requests)||0} pedidos · ${Number(s.total_votes)||0} votos</em></div><button type="button" class="v580-ask" data-v580-ask="${i}">🎵 Pedir</button></article>`).join('')}catch(e){list.innerHTML=`<p class="v580-msg">No se pudo cargar el ranking: ${esc(e.message||String(e))}</p>`}}
+async function onClick(e){if(e.target.closest('[data-v580-close]')){closeRanking();return}const b=e.target.closest('[data-v580-ask]');if(!b||b.disabled)return;const i=Number(b.dataset.v580Ask),s=rows[i];if(!s)return;b.disabled=true;b.textContent='⏳';try{await createExpressSongRequest({title:s.title,artist:s.artist,artwork_url:s.artwork_url,external_track_id:s.external_track_id,source:s.source||'itunes',external_url:s.external_url});b.textContent='✅ Pedida';b.classList.add('done');vinyl(s,i+1);if(typeof refreshRows==='function')refreshRows()}catch(err){b.disabled=false;b.textContent='🎵 Pedir';toast('No se pudo pedir',err.message||String(err),'error')}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet&&!sheet.hidden)closeRanking()});
+const btn=document.createElement('button');btn.type='button';btn.id='v580RankingButton';btn.className='v580-open';btn.innerHTML='🏆 <span>Las más pedidas en PIDE TU TEMA</span>';btn.addEventListener('click',openRanking);el.requestForm?.insertAdjacentElement('beforebegin',btn);
+window.PIDE_TU_TEMA_OPEN_RANKING=openRanking;
+})();
