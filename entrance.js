@@ -421,7 +421,7 @@
 
     subtitle.textContent = isDj
       ? 'La fiesta está en tus manos.'
-      : 'Esta noche, tú eres protagonista.';
+      : (({boda:'Esta noche celebramos el amor 💍',cumple:'¡Hoy celebramos tu día! 🎂',grado:'¡Felicidades, generación! 🎓',navidad:'¡La fiesta más mágica del año! 🎄',anonuevo:'¡Brindemos por el año que viene! 🥂',retro:'Neón, cassette y pura nostalgia 📼'})[options.themeKey] || 'Esta noche, tú eres protagonista.');
 
     eventLabel.textContent = isDj
   ? 'TU CABINA ESTÁ LISTA'
