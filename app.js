@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.80.3";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.81.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1422,7 +1422,7 @@ async function logout(){
  showGuest();
  el.djIdentity.textContent='';
 }
-const eventThemes={neon:{label:'🎧 Neon DJ',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'},elegance:{label:'🥂 Elegance',primary:'#d4af37',secondary:'#111827',accent:'#f8fafc'},tropical:{label:'🌴 Tropical',primary:'#10b981',secondary:'#f97316',accent:'#facc15'},retro:{label:'🪩 Retro 80s',primary:'#f43f5e',secondary:'#7c3aed',accent:'#06b6d4'},custom:{label:'🎨 Personalizado',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'}};
+const eventThemes={neon:{label:'🎧 Neon DJ',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'},elegance:{label:'🥂 Elegance',primary:'#d4af37',secondary:'#111827',accent:'#f8fafc'},tropical:{label:'🌴 Tropical',primary:'#10b981',secondary:'#f97316',accent:'#facc15'},retro:{label:'🕺 Onda 80',primary:'#f43f5e',secondary:'#7c3aed',accent:'#06b6d4'},boda:{label:'💍 Matrimonio',primary:'#d4af37',secondary:'#3a2f2a',accent:'#f3d9a4'},cumple:{label:'🎂 Cumpleaños',primary:'#ec4899',secondary:'#7c3aed',accent:'#facc15'},grado:{label:'🎓 Graduación',primary:'#2563eb',secondary:'#0d1b3d',accent:'#ffd56a'},navidad:{label:'🎄 Navidad',primary:'#dc2626',secondary:'#14532d',accent:'#ffd56a'},anonuevo:{label:'🥂 Año Nuevo',primary:'#d4af37',secondary:'#0b0b1e',accent:'#e5e7eb'},custom:{label:'🎨 Personalizado',primary:'#8b5cf6',secondary:'#ec4899',accent:'#22d3ee'}};
 function themeForEvent(e=currentEvent){const key=e?.theme_key&&eventThemes[e.theme_key]?e.theme_key:'neon',base=eventThemes[key];return{key,primary:e?.color_primary||base.primary,secondary:e?.color_secondary||base.secondary,accent:e?.color_accent||base.accent,displayName:e?.display_name||e?.name||'Pide Tu Tema'}}
 function normalizeLayoutMode(value){return['auto','mobile','desktop'].includes(value)?value:'auto'}
 function applyGuestLayout(e=currentEvent){const mode=normalizeLayoutMode(e?.layout_mode);document.body.classList.remove('layout-auto','layout-mobile','layout-desktop');document.body.classList.add(`layout-${mode}`)}
@@ -1562,7 +1562,7 @@ if (
   try {
    window.PideTuTemaEntrance.start('guest', {
  musicStyle: selectedEntranceStyle(),
-    eventName: currentEvent?.display_name || currentEvent?.name || 'TU EVENTO',
+    eventName: currentEvent?.display_name || currentEvent?.name || 'TU EVENTO', themeKey: currentEvent?.theme_key,
     onComplete: () => {
      sessionStorage.setItem(key, 'done');
      finishEntrance();
@@ -1973,7 +1973,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet&&!sheet.hidde
 const btn=document.createElement('button');btn.type='button';btn.id='v580RankingButton';btn.className='v580-open';btn.innerHTML='🏆 <span>Las más pedidas en PIDE TU TEMA</span>';btn.addEventListener('click',openRanking);el.requestForm?.insertAdjacentElement('beforebegin',btn);
 window.PIDE_TU_TEMA_OPEN_RANKING=openRanking;
 })();
-// V5.80.3 BOTON FLOTANTE RANKING
+// V5.81.0 BOTON FLOTANTE RANKING
 (()=>{
 const st=document.createElement('style');st.textContent=`
 #v5801Fab{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px;border:1px solid rgba(255,213,106,.7);border-radius:999px;background:linear-gradient(90deg,#d4af37,#f4c94c);color:#1c1730;font-weight:900;font-size:14px;box-shadow:0 6px 22px rgba(212,175,55,.45);cursor:pointer;animation:v5801In .5s cubic-bezier(.2,.9,.3,1.4) both}
@@ -1988,4 +1988,70 @@ const pantalla=new URLSearchParams(location.search).get('modo')==='pantalla';
 setInterval(()=>{const inline=document.getElementById('v580RankingButton'),sheet=document.querySelector('.v580-sheet');
 const djVisible=!!el.dj?.offsetParent;const hide=pantalla||djVisible||!!document.getElementById('ptt-entrance')||(sheet&&!sheet.hidden)||!!inline?.offsetParent||!window.PIDE_TU_TEMA_OPEN_RANKING;
 if(fab.hidden!==hide)fab.hidden=hide;const nav=el.mobileBottomNav;const h=nav&&nav.offsetParent?nav.getBoundingClientRect().height:0;fab.style.bottom='auto';fab.style.right='12px';const bell=el.partyNotificationButton;const r=bell&&bell.offsetParent?bell.getBoundingClientRect():null;const clash=r&&r.top<90&&r.right>innerWidth-180;fab.style.top=clash?`${Math.round(r.bottom)+8}px`:'calc(12px + env(safe-area-inset-top))'},800);
+})();
+
+// V5.81 TEMATICAS + BLOQUES MUSICALES
+(()=>{
+const THEME_FX={boda:['💍','🌸','🤍'],cumple:['🎂','🎈','🎉'],grado:['🎓','⭐','📜'],navidad:['❄️','🎄','🎁'],anonuevo:['✨','🎆','🥂'],retro:['📼','🕹️','💿']};
+const BLOCKS={rec:['🥂 Recepción','#2b2340','#6b5a3e','#f3d9a4','#c9b7ff','6s',['✨','🥂','🌸']],
+cumbia:['💃 Cumbia','#5a0f3c','#e0532b','#ffe14d','#ff3d6e','.9s',['🪇','💃','🔥']],
+reggaeton:['🔥 Reggaetón Old School','#0b0b0b','#3d0a5c','#ff2ad4','#00e5ff','.7s',['🔥','🎤','💿']],
+pop:['🎤 Pop Latino','#0f4c5c','#ff7a59','#2dd4bf','#ff8fa3','1s',['🎤','✨','🌴']],
+ochenta:['🕺 Onda 80','#1b0033','#ff2a8a','#00f0ff','#ffe600','1.2s',['📼','🕹️','💿']],
+electro:['⚡ Electro','#020617','#0b3b8c','#22d3ee','#a855f7','.5s',['⚡','💠','🎛️']],
+horaloca:['🎉 Hora Loca','#7c3aed','#f97316','#facc15','#22d3ee','.4s',['🎉','🎊','🪅']],
+lentos:['❤️ Lentos','#3b0a1e','#7a1f45','#ff8fb1','#ffd56a','4s',['❤️','💞','🌹']]};
+const ORDER=Object.keys(BLOCKS),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,pantalla=new URLSearchParams(location.search).get('modo')==='pantalla';
+const st=document.createElement('style');st.textContent=`
+.v581-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.5s}.v581-bg.on{opacity:1}
+.v581-glow{position:absolute;inset:-30%;background:radial-gradient(circle at 30% 40%,var(--v581-a) 0,transparent 40%),radial-gradient(circle at 75% 65%,var(--v581-b) 0,transparent 38%);opacity:.45;animation:v581Pulse var(--v581-bpm,2s) ease-in-out infinite alternate}
+@keyframes v581Pulse{to{transform:scale(1.12);opacity:.75}}
+.v581-fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}.v581-fx.screen{z-index:2147482000}
+.v581-fx span{position:absolute;bottom:-40px;opacity:.5;animation:v581Up linear infinite}
+@keyframes v581Up{to{transform:translateY(-115vh) rotate(180deg)}}
+.v581-banner{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:2147483500;pointer-events:none;background:rgba(0,0,0,.72);color:#fff;border:2px solid var(--event-primary,#ffd56a);border-radius:16px;padding:12px 18px;font-weight:900;font-size:clamp(16px,5vw,34px);text-align:center;max-width:92vw;transition:all .35s}
+.v581-banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.v581-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+.v581-grid button{padding:12px 8px;border-radius:12px;border:1px solid #ffffff33;color:#fff;font-weight:800;cursor:pointer}
+.v581-grid button.active{outline:3px solid #ffd56a;outline-offset:2px}
+.v581-dj button:focus-visible{outline:3px solid #ffd56a;outline-offset:2px}
+.v581-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0}
+@media (prefers-reduced-motion:reduce){.v581-fx{display:none}.v581-glow{animation:none}.v581-banner,.v581-bg{transition:none}}`;
+document.head.appendChild(st);
+const bg=document.createElement('div');bg.className='v581-bg';bg.innerHTML='<div class="v581-glow"></div>';
+const fx=document.createElement('div');fx.className='v581-fx';fx.setAttribute('aria-hidden','true');
+const banner=document.createElement('div');banner.className='v581-banner';banner.setAttribute('role','status');
+document.body.append(bg,fx,banner);
+const isScreen=()=>pantalla||!!el.screenMode?.offsetParent,djView=()=>!!el.dj?.offsetParent&&!isScreen();
+let state={block:null,bg:'style',set:ORDER.slice()},booted=false,lastBg='style',bt=null,card=null;
+function particles(list,n){fx.replaceChildren();fx.className='v581-fx'+(isScreen()?' screen':'');if(reduced||!list||djView())return;for(let i=0;i<n;i++){const s=document.createElement('span');s.textContent=list[i%list.length];s.style.left=(i*(100/n)+Math.random()*4)+'%';s.style.fontSize=(16+Math.random()*16)+'px';s.style.animationDuration=(6+Math.random()*6)+'s';s.style.animationDelay=(-Math.random()*10)+'s';fx.appendChild(s)}}
+function paint(b){const s=document.body.style;s.setProperty('--event-primary',b[3]);s.setProperty('--event-secondary',b[4]);s.setProperty('--event-accent',b[4])}
+function applyBlock(key,announce){const b=BLOCKS[key];
+ if(!b){state.block=null;bg.classList.remove('on');try{applyEventTheme(currentEvent)}catch(_){}particles(THEME_FX[currentEvent?.theme_key],8);renderDj();return}
+ state.block=key;paint(b);
+ if(state.bg==='theme')bg.classList.remove('on');else{bg.style.background=`linear-gradient(160deg,${b[1]},${b[2]})`;bg.style.setProperty('--v581-a',b[3]);bg.style.setProperty('--v581-b',b[4]);bg.style.setProperty('--v581-bpm',b[5]);bg.classList.add('on')}
+ particles(b[6],14);
+ if(announce){banner.textContent=`🔥 ¡Empieza el bloque ${b[0]}!`;banner.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>banner.classList.remove('on'),2200);if(!djView())navigator.vibrate?.([40,60,40])}
+ renderDj()}
+function readRow(r){if(!r)return;const mb=r.music_blocks||{};state.bg=mb.bg==='theme'?'theme':'style';if(Array.isArray(mb.set)&&mb.set.some(k=>BLOCKS[k]))state.set=mb.set.filter(k=>BLOCKS[k]);
+ const nb=BLOCKS[r.current_block]?r.current_block:null;
+ if(!booted||nb!==state.block||lastBg!==state.bg){const ann=booted&&nb&&nb!==state.block;lastBg=state.bg;applyBlock(nb,ann)}else{if(state.block)paint(BLOCKS[state.block]);renderDj()}}
+async function fetchRow(){try{const {data}=await db.from('events').select('current_block,music_blocks').eq('id',eventId).maybeSingle();readRow(data)}catch(e){console.warn('V5.81',e)}}
+async function save(patch,label){const msg=card?.querySelector('[data-msg]');if(msg)msg.textContent='Guardando…';const {error}=await db.from('events').update(patch).eq('id',currentEvent.id);if(error){if(msg)msg.textContent=error.message;return false}if(msg)msg.textContent=label;return true}
+function makeCard(){const anchor=document.querySelector('.event-manager');if(!anchor)return;card=document.createElement('section');card.className='card v581-dj';card.id='v581Blocks';
+ card.innerHTML=`<div class="section-head"><div><small>SET MUSICAL EN VIVO</small><h2>🎚️ Bloques musicales</h2></div></div><p>Bloque actual: <b data-cur>Ninguno</b></p><div class="v581-grid" data-grid></div><p><button type="button" class="tool-button" data-off>⏹ Sin bloque (volver a la temática)</button></p><label><input type="checkbox" data-bgtheme> Usar el fondo de la temática (solo cambian colores y partículas)</label><details style="margin-top:10px"><summary>✏️ Armar SET: elige los bloques de esta fiesta</summary><div class="v581-pick" data-pick></div><button type="button" class="primary" data-save>💾 Guardar SET</button></details><p data-msg aria-live="polite"></p>`;
+ anchor.insertAdjacentElement('afterend',card);
+ card.addEventListener('click',async e=>{const b=e.target.closest('[data-block]');if(b){if(await save({current_block:b.dataset.block},'✅ Bloque activado'))readRow({current_block:b.dataset.block,music_blocks:{set:state.set,bg:state.bg}});return}
+  if(e.target.closest('[data-off]')){if(await save({current_block:null},'✅ Volviste a la temática'))readRow({current_block:null,music_blocks:{set:state.set,bg:state.bg}});return}
+  if(e.target.closest('[data-save]')){const set=ORDER.filter(k=>card.querySelector(`[data-pick-k="${k}"]`)?.checked);if(!set.length){card.querySelector('[data-msg]').textContent='Elige al menos un bloque.';return}state.set=set;if(await save({music_blocks:{set,bg:state.bg}},'💾 SET guardado'))renderDj()}});
+ card.addEventListener('change',async e=>{if(!e.target.matches('[data-bgtheme]'))return;const nbg=e.target.checked?'theme':'style';if(await save({music_blocks:{set:state.set,bg:nbg}},'✅ Fondo actualizado'))readRow({current_block:state.block,music_blocks:{set:state.set,bg:nbg}})});
+ renderDj()}
+function renderDj(){if(!card)return;const cur=BLOCKS[state.block];card.querySelector('[data-cur]').textContent=cur?cur[0]:'Ninguno (temática del evento)';
+ card.querySelector('[data-grid]').innerHTML=state.set.map(k=>{const b=BLOCKS[k];return `<button type="button" data-block="${k}" class="${k===state.block?'active':''}" aria-pressed="${k===state.block}" style="background:linear-gradient(135deg,${b[1]},${b[2]})">${esc(b[0])}</button>`}).join('');
+ card.querySelector('[data-bgtheme]').checked=state.bg==='theme';
+ const pick=card.querySelector('[data-pick]');if(!pick.dataset.ready){pick.innerHTML=ORDER.map(k=>`<label><input type="checkbox" data-pick-k="${k}"> ${esc(BLOCKS[k][0])}</label>`).join('');pick.dataset.ready='1'}
+ ORDER.forEach(k=>{const c=pick.querySelector(`[data-pick-k="${k}"]`);if(c&&document.activeElement!==c)c.checked=state.set.includes(k)})}
+let tries=0;const iv=setInterval(async()=>{if(!booted&&typeof db!=='undefined'&&db&&eventId&&currentEvent){clearInterval(iv);await fetchRow();booted=true;if(!state.block)particles(THEME_FX[currentEvent?.theme_key],8);
+ try{db.channel(`v581:${eventId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'events',filter:`id=eq.${eventId}`},p=>readRow(p.new)).subscribe()}catch(e){console.warn('V5.81 rt',e)}
+ setInterval(fetchRow,20000);setInterval(()=>{if(session&&currentEvent?.owner_id===session.user?.id&&!card)makeCard()},1500)}else if(++tries>60)clearInterval(iv)},1000);
 })();
