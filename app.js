@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.81.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.81.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1973,7 +1973,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet&&!sheet.hidde
 const btn=document.createElement('button');btn.type='button';btn.id='v580RankingButton';btn.className='v580-open';btn.innerHTML='🏆 <span>Las más pedidas en PIDE TU TEMA</span>';btn.addEventListener('click',openRanking);el.requestForm?.insertAdjacentElement('beforebegin',btn);
 window.PIDE_TU_TEMA_OPEN_RANKING=openRanking;
 })();
-// V5.81.0 BOTON FLOTANTE RANKING
+// V5.81.1 BOTON FLOTANTE RANKING
 (()=>{
 const st=document.createElement('style');st.textContent=`
 #v5801Fab{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px;border:1px solid rgba(255,213,106,.7);border-radius:999px;background:linear-gradient(90deg,#d4af37,#f4c94c);color:#1c1730;font-weight:900;font-size:14px;box-shadow:0 6px 22px rgba(212,175,55,.45);cursor:pointer;animation:v5801In .5s cubic-bezier(.2,.9,.3,1.4) both}
@@ -2036,8 +2036,37 @@ function applyBlock(key,announce){const b=BLOCKS[key];
 function readRow(r){if(!r)return;const mb=r.music_blocks||{};state.bg=mb.bg==='theme'?'theme':'style';if(Array.isArray(mb.set)&&mb.set.some(k=>BLOCKS[k]))state.set=mb.set.filter(k=>BLOCKS[k]);
  const nb=BLOCKS[r.current_block]?r.current_block:null;
  if(!booted||nb!==state.block||lastBg!==state.bg){const ann=booted&&nb&&nb!==state.block;lastBg=state.bg;applyBlock(nb,ann)}else{if(state.block)paint(BLOCKS[state.block]);renderDj()}}
-async function fetchRow(){try{const {data}=await db.from('events').select('current_block,music_blocks').eq('id',eventId).maybeSingle();readRow(data)}catch(e){console.warn('V5.81',e)}}
-async function save(patch,label){const msg=card?.querySelector('[data-msg]');if(msg)msg.textContent='Guardando…';const {error}=await db.from('events').update(patch).eq('id',currentEvent.id);if(error){if(msg)msg.textContent=error.message;return false}if(msg)msg.textContent=label;return true}
+async function fetchRow(){
+ const ev=entranceSelectedEvent();
+ const id=ev?.id||eventId;
+ if(!id)return;
+ try{
+  const {data,error}=await db.from('events')
+   .select('current_block,music_blocks')
+   .eq('id',id).maybeSingle();
+  if(error)throw error;
+  readRow(data);
+ }catch(e){console.warn('V5.81.1',e)}
+}
+async function save(patch,label){
+ const msg=card?.querySelector('[data-msg]');
+ const ev=entranceSelectedEvent();
+ if(!session?.user?.id||!ev||ev.owner_id!==session.user.id){
+  if(msg)msg.textContent='No hay un evento autorizado seleccionado.';
+  return false;
+ }
+ if(msg)msg.textContent='Guardando…';
+ const {error}=await db.from('events')
+  .update(patch)
+  .eq('id',ev.id)
+  .eq('owner_id',session.user.id);
+ if(error){
+  if(msg)msg.textContent=error.message;
+  return false;
+ }
+ if(msg)msg.textContent=label;
+ return true;
+}
 function makeCard(){const anchor=document.querySelector('.event-manager');if(!anchor)return;card=document.createElement('section');card.className='card v581-dj';card.id='v581Blocks';
  card.innerHTML=`<div class="section-head"><div><small>SET MUSICAL EN VIVO</small><h2>🎚️ Bloques musicales</h2></div></div><p>Bloque actual: <b data-cur>Ninguno</b></p><div class="v581-grid" data-grid></div><p><button type="button" class="tool-button" data-off>⏹ Sin bloque (volver a la temática)</button></p><label><input type="checkbox" data-bgtheme> Usar el fondo de la temática (solo cambian colores y partículas)</label><details style="margin-top:10px"><summary>✏️ Armar SET: elige los bloques de esta fiesta</summary><div class="v581-pick" data-pick></div><button type="button" class="primary" data-save>💾 Guardar SET</button></details><p data-msg aria-live="polite"></p>`;
  anchor.insertAdjacentElement('afterend',card);
@@ -2051,7 +2080,68 @@ function renderDj(){if(!card)return;const cur=BLOCKS[state.block];card.querySele
  card.querySelector('[data-bgtheme]').checked=state.bg==='theme';
  const pick=card.querySelector('[data-pick]');if(!pick.dataset.ready){pick.innerHTML=ORDER.map(k=>`<label><input type="checkbox" data-pick-k="${k}"> ${esc(BLOCKS[k][0])}</label>`).join('');pick.dataset.ready='1'}
  ORDER.forEach(k=>{const c=pick.querySelector(`[data-pick-k="${k}"]`);if(c&&document.activeElement!==c)c.checked=state.set.includes(k)})}
-let tries=0;const iv=setInterval(async()=>{if(!booted&&typeof db!=='undefined'&&db&&eventId&&currentEvent){clearInterval(iv);await fetchRow();booted=true;if(!state.block)particles(THEME_FX[currentEvent?.theme_key],8);
- try{db.channel(`v581:${eventId}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'events',filter:`id=eq.${eventId}`},p=>readRow(p.new)).subscribe()}catch(e){console.warn('V5.81 rt',e)}
- setInterval(fetchRow,20000);setInterval(()=>{if(session&&currentEvent?.owner_id===session.user?.id&&!card)makeCard()},1500)}else if(++tries>60)clearInterval(iv)},1000);
+// V5.81.1 - Inicialización independiente del panel DJ
+let v581EventId=null;
+let v581Channel=null;
+let v581Busy=false;
+
+async function syncV581(){
+ if(v581Busy||!db)return;
+
+ const ev=entranceSelectedEvent();
+ if(!ev?.id)return;
+
+ const isOwner=!!session?.user?.id &&
+   ev.owner_id===session.user.id;
+
+ if(isOwner&&!card)makeCard();
+
+ if(v581EventId===ev.id)return;
+
+ v581Busy=true;
+
+ try{
+  if(v581Channel){
+   await db.removeChannel(v581Channel);
+   v581Channel=null;
+  }
+
+  v581EventId=ev.id;
+  state.block=null;
+  state.bg='style';
+  state.set=ORDER.slice();
+  booted=false;
+
+  await fetchRow();
+  booted=true;
+
+  if(!state.block){
+   particles(THEME_FX[ev.theme_key],8);
+  }
+
+  v581Channel=db.channel(`v581:${ev.id}`)
+   .on('postgres_changes',{
+    event:'UPDATE',
+    schema:'public',
+    table:'events',
+    filter:`id=eq.${ev.id}`
+   },payload=>{
+    if(v581EventId===ev.id)readRow(payload.new);
+   })
+   .subscribe();
+
+  renderDj();
+
+ }catch(e){
+  console.warn('V5.81.1 sincronización:',e);
+ }finally{
+  v581Busy=false;
+ }
+}
+
+setInterval(syncV581,1500);
+setInterval(fetchRow,20000);
+
+document.getElementById('eventSelector')
+ ?.addEventListener('change',()=>setTimeout(syncV581,0));
 })();
