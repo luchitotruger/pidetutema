@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.81.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.82.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -2023,7 +2023,41 @@ const fx=document.createElement('div');fx.className='v581-fx';fx.setAttribute('a
 const banner=document.createElement('div');banner.className='v581-banner';banner.setAttribute('role','status');
 document.body.append(bg,fx,banner);
 const isScreen=()=>pantalla||!!el.screenMode?.offsetParent,djView=()=>!!el.dj?.offsetParent&&!isScreen();
-let state={block:null,bg:'style',set:ORDER.slice()},booted=false,lastBg='style',bt=null,card=null;
+let state={block:null,bg:'style',set:ORDER.slice(),intensity:'normal',show:null},booted=false,lastBg='style',bt=null,card=null;
+// V5.82 MUSIC SHOW FX: token de repeticion persistido para sincronizar sin Broadcast.
+let lastShowId=null,showTimer=null,showLayer=null;
+const INTENSITIES=['suave','normal','fiesta'];
+function showFx(key,token){
+ const b=BLOCKS[key];if(!b||!token||token===lastShowId)return;
+ lastShowId=token;
+ if(showTimer)clearTimeout(showTimer);
+ if(showLayer)showLayer.remove();showLayer=null;
+ if(reduced||djView())return;
+ const screen=isScreen(),level=state.intensity;
+ const layer=document.createElement('div');layer.className='v582-show '+(screen?'v582-screen ':'')+'v582-'+level;
+ layer.setAttribute('aria-hidden','true');
+ const symbols=key==='ochenta'?['🪩','🕺','💃','✨']:key==='cumbia'?['💃','🪇','🌴','🎊']:key==='reggaeton'?['🔥','🎤','💿','⚡']:key==='electro'?['⚡','💠','🎛️','✨']:key==='horaloca'?['🎉','🎊','🪅','✨']:key==='lentos'?['❤️','💞','🌹','✨']:key==='pop'?['🎤','🌴','✨','🎶']:['🥂','✨','🌸','⭐'];
+ const title=document.createElement('div');title.className='v582-title';title.textContent=b[0];layer.append(title);
+ const count=screen?(level==='fiesta'?36:level==='normal'?22:10):(level==='fiesta'?12:level==='normal'?8:4);
+ for(let i=0;i<count;i++){
+  const p=document.createElement('span');p.className='v582-particle';p.textContent=symbols[i%symbols.length];
+  p.style.left=((i*73)%97)+'%';p.style.top=((i*37)%85)+'%';
+  p.style.animationDelay=((i%9)*.13)+'s';layer.append(p);
+ }
+ document.body.append(layer);showLayer=layer;
+ showTimer=setTimeout(()=>{layer.remove();if(showLayer===layer)showLayer=null;},screen?8000:3200);
+}
+const v582Style=document.createElement('style');v582Style.textContent=`
+.v582-show{position:fixed;inset:0;z-index:2147483400;pointer-events:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(70,20,100,.52),transparent 70%)}
+.v582-title{position:relative;z-index:2;padding:16px 24px;border:2px solid #ffd56a;border-radius:20px;background:rgba(10,9,26,.82);color:#fff;font-size:clamp(22px,5vw,58px);font-weight:900;text-align:center;box-shadow:0 0 42px #ffcf6877;animation:v582Pop .7s ease-out both}
+.v582-particle{position:absolute;font-size:clamp(24px,4vw,62px);animation:v582Float 3.5s ease-in-out infinite alternate;opacity:.9}
+.v582-suave .v582-particle{opacity:.5;animation-duration:6s}.v582-fiesta .v582-particle{animation-duration:2s}
+.v582-show:not(.v582-screen) .v582-title{font-size:clamp(18px,5vw,30px);padding:12px 18px}
+@keyframes v582Pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes v582Float{from{transform:translateY(35px) rotate(-12deg) scale(.8)}to{transform:translateY(-45px) rotate(15deg) scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.v582-show{display:none}.v582-title,.v582-particle{animation:none}}
+.v582-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}.v582-controls label{display:grid;gap:4px}.v582-controls select{min-height:40px}
+`;document.head.append(v582Style);
 function particles(list,n){fx.replaceChildren();fx.className='v581-fx'+(isScreen()?' screen':'');if(reduced||!list||djView())return;for(let i=0;i<n;i++){const s=document.createElement('span');s.textContent=list[i%list.length];s.style.left=(i*(100/n)+Math.random()*4)+'%';s.style.fontSize=(16+Math.random()*16)+'px';s.style.animationDuration=(6+Math.random()*6)+'s';s.style.animationDelay=(-Math.random()*10)+'s';fx.appendChild(s)}}
 function paint(b){const s=document.body.style;s.setProperty('--event-primary',b[3]);s.setProperty('--event-secondary',b[4]);s.setProperty('--event-accent',b[4])}
 function applyBlock(key,announce){const b=BLOCKS[key];
@@ -2033,9 +2067,20 @@ function applyBlock(key,announce){const b=BLOCKS[key];
  particles(b[6],14);
  if(announce){banner.textContent=`🔥 ¡Empieza el bloque ${b[0]}!`;banner.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>banner.classList.remove('on'),2200);if(!djView())navigator.vibrate?.([40,60,40])}
  renderDj()}
-function readRow(r){if(!r)return;const mb=r.music_blocks||{};state.bg=mb.bg==='theme'?'theme':'style';if(Array.isArray(mb.set)&&mb.set.some(k=>BLOCKS[k]))state.set=mb.set.filter(k=>BLOCKS[k]);
+function readRow(r){if(!r)return;const mb=r.music_blocks||{};state.bg=mb.bg==='theme'?'theme':'style';state.intensity=INTENSITIES.includes(mb.intensity)?mb.intensity:'normal';state.show=mb.show&&typeof mb.show.id==='string'?mb.show:null;if(Array.isArray(mb.set)&&mb.set.some(k=>BLOCKS[k]))state.set=mb.set.filter(k=>BLOCKS[k]);
  const nb=BLOCKS[r.current_block]?r.current_block:null;
- if(!booted||nb!==state.block||lastBg!==state.bg){const ann=booted&&nb&&nb!==state.block;lastBg=state.bg;applyBlock(nb,ann)}else{if(state.block)paint(BLOCKS[state.block]);renderDj()}}
+ const previousBlock=state.block;
+ if(!booted||nb!==state.block||lastBg!==state.bg){const ann=booted&&nb&&nb!==state.block;lastBg=state.bg;applyBlock(nb,ann)}else{if(state.block)paint(BLOCKS[state.block]);renderDj()}
+ if(booted&&nb&&state.show?.id&&state.show.id!==lastShowId){
+ const age=Date.now()-Date.parse(state.show.at||'');
+ if(Number.isFinite(age)&&age>=0&&age<15000){
+  showFx(nb,state.show.id);
+ }
+ lastShowId=state.show.id;
+}
+ if(booted&&nb&&nb!==previousBlock){
+ showFx(nb,'block-'+nb+'-'+Date.now());
+}}
 async function fetchRow(){
  const ev=entranceSelectedEvent();
  const id=ev?.id||eventId;
@@ -2067,17 +2112,32 @@ async function save(patch,label){
  if(msg)msg.textContent=label;
  return true;
 }
+async function saveMusic(change,label){
+ const msg=card?.querySelector('[data-msg]'),ev=entranceSelectedEvent();
+ if(!db||!session?.user?.id||!ev||ev.owner_id!==session.user.id){if(msg)msg.textContent='Evento no autorizado.';return false;}
+ if(msg)msg.textContent='Guardando…';
+ for(let attempt=0;attempt<3;attempt++){
+  const {data,error:readError}=await db.from('events').select('music_blocks').eq('id',ev.id).eq('owner_id',session.user.id).single();
+  if(readError){if(msg)msg.textContent=readError.message;return false;}
+  const before=data.music_blocks||{},after={...before,...change};
+  const {data:updated,error}=await db.from('events').update({music_blocks:after}).eq('id',ev.id).eq('owner_id',session.user.id).filter('music_blocks','eq',JSON.stringify(before)).select('music_blocks');
+  if(error){if(msg)msg.textContent=error.message;return false;}
+  if(updated?.length){state.bg=after.bg==='theme'?'theme':'style';state.set=Array.isArray(after.set)?after.set.filter(k=>BLOCKS[k]):state.set;state.intensity=INTENSITIES.includes(after.intensity)?after.intensity:'normal';state.show=after.show||null;if(msg)msg.textContent=label;renderDj();return true;}
+ }
+ if(msg)msg.textContent='Conflicto de actualización. Intenta nuevamente.';return false;
+}
 function makeCard(){const anchor=document.querySelector('.event-manager');if(!anchor)return;card=document.createElement('section');card.className='card v581-dj';card.id='v581Blocks';
- card.innerHTML=`<div class="section-head"><div><small>SET MUSICAL EN VIVO</small><h2>🎚️ Bloques musicales</h2></div></div><p>Bloque actual: <b data-cur>Ninguno</b></p><div class="v581-grid" data-grid></div><p><button type="button" class="tool-button" data-off>⏹ Sin bloque (volver a la temática)</button></p><label><input type="checkbox" data-bgtheme> Usar el fondo de la temática (solo cambian colores y partículas)</label><details style="margin-top:10px"><summary>✏️ Armar SET: elige los bloques de esta fiesta</summary><div class="v581-pick" data-pick></div><button type="button" class="primary" data-save>💾 Guardar SET</button></details><p data-msg aria-live="polite"></p>`;
+ card.innerHTML=`<div class="section-head"><div><small>SET MUSICAL EN VIVO</small><h2>🎚️ Bloques musicales</h2></div></div><p>Bloque actual: <b data-cur>Ninguno</b></p><div class="v581-grid" data-grid></div><div class="v582-controls"><label>🎚️ Intensidad<select data-intensity><option value="suave">🟢 Suave</option><option value="normal">🟡 Normal</option><option value="fiesta">🔴 Fiesta Total</option></select></label><button type="button" class="primary" data-repeat>🔁 Repetir Show</button></div><p><button type="button" class="tool-button" data-off>⏹ Sin bloque (volver a la temática)</button></p><label><input type="checkbox" data-bgtheme> Usar el fondo de la temática (solo cambian colores y partículas)</label><details style="margin-top:10px"><summary>✏️ Armar SET: elige los bloques de esta fiesta</summary><div class="v581-pick" data-pick></div><button type="button" class="primary" data-save>💾 Guardar SET</button></details><p data-msg aria-live="polite"></p>`;
  anchor.insertAdjacentElement('afterend',card);
- card.addEventListener('click',async e=>{const b=e.target.closest('[data-block]');if(b){if(await save({current_block:b.dataset.block},'✅ Bloque activado'))readRow({current_block:b.dataset.block,music_blocks:{set:state.set,bg:state.bg}});return}
-  if(e.target.closest('[data-off]')){if(await save({current_block:null},'✅ Volviste a la temática'))readRow({current_block:null,music_blocks:{set:state.set,bg:state.bg}});return}
-  if(e.target.closest('[data-save]')){const set=ORDER.filter(k=>card.querySelector(`[data-pick-k="${k}"]`)?.checked);if(!set.length){card.querySelector('[data-msg]').textContent='Elige al menos un bloque.';return}state.set=set;if(await save({music_blocks:{set,bg:state.bg}},'💾 SET guardado'))renderDj()}});
- card.addEventListener('change',async e=>{if(!e.target.matches('[data-bgtheme]'))return;const nbg=e.target.checked?'theme':'style';if(await save({music_blocks:{set:state.set,bg:nbg}},'✅ Fondo actualizado'))readRow({current_block:state.block,music_blocks:{set:state.set,bg:nbg}})});
+ card.addEventListener('click',async e=>{const b=e.target.closest('[data-block]');if(b){if(await save({current_block:b.dataset.block},'✅ Bloque activado'))await fetchRow();return}
+  if(e.target.closest('[data-off]')){if(await save({current_block:null},'✅ Volviste a la temática'))await fetchRow();return}
+  if(e.target.closest('[data-repeat]')){if(!state.block){card.querySelector('[data-msg]').textContent='Activa primero un bloque musical.';return}const token=crypto.randomUUID?.()||('show-'+Date.now()+'-'+Math.random());if(await saveMusic({show:{id:token,at:new Date().toISOString()}},'🎬 Show enviado'))showFx(state.block,token);return}
+ if(e.target.closest('[data-save]')){const set=ORDER.filter(k=>card.querySelector(`[data-pick-k="${k}"]`)?.checked);if(!set.length){card.querySelector('[data-msg]').textContent='Elige al menos un bloque.';return}state.set=set;if(await saveMusic({set},'💾 SET guardado'))renderDj()}});
+ card.addEventListener('change',async e=>{if(e.target.matches('[data-intensity]')){await saveMusic({intensity:e.target.value},'✅ Intensidad actualizada');return}if(!e.target.matches('[data-bgtheme]'))return;const nbg=e.target.checked?'theme':'style';if(await saveMusic({bg:nbg},'✅ Fondo actualizado'))renderDj()});
  renderDj()}
 function renderDj(){if(!card)return;const cur=BLOCKS[state.block];card.querySelector('[data-cur]').textContent=cur?cur[0]:'Ninguno (temática del evento)';
  card.querySelector('[data-grid]').innerHTML=state.set.map(k=>{const b=BLOCKS[k];return `<button type="button" data-block="${k}" class="${k===state.block?'active':''}" aria-pressed="${k===state.block}" style="background:linear-gradient(135deg,${b[1]},${b[2]})">${esc(b[0])}</button>`}).join('');
- card.querySelector('[data-bgtheme]').checked=state.bg==='theme';
+ card.querySelector('[data-bgtheme]').checked=state.bg==='theme';card.querySelector('[data-intensity]').value=state.intensity;
  const pick=card.querySelector('[data-pick]');if(!pick.dataset.ready){pick.innerHTML=ORDER.map(k=>`<label><input type="checkbox" data-pick-k="${k}"> ${esc(BLOCKS[k][0])}</label>`).join('');pick.dataset.ready='1'}
  ORDER.forEach(k=>{const c=pick.querySelector(`[data-pick-k="${k}"]`);if(c&&document.activeElement!==c)c.checked=state.set.includes(k)})}
 // V5.81.1 - Inicialización independiente del panel DJ
@@ -2110,7 +2170,13 @@ async function syncV581(){
   state.block=null;
   state.bg='style';
   state.set=ORDER.slice();
-  booted=false;
+ state.intensity='normal';
+ state.show=null;
+ lastShowId=null;
+ if(showTimer)clearTimeout(showTimer);
+ if(showLayer)showLayer.remove();
+ showLayer=null;
+ booted=false;
 
   await fetchRow();
   booted=true;
@@ -2140,7 +2206,7 @@ async function syncV581(){
 }
 
 setInterval(syncV581,1500);
-setInterval(fetchRow,20000);
+setInterval(fetchRow,3000);
 
 document.getElementById('eventSelector')
  ?.addEventListener('change',()=>setTimeout(syncV581,0));
