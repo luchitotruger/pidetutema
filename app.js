@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.80.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.80.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1972,4 +1972,20 @@ async function onClick(e){if(e.target.closest('[data-v580-close]')){closeRanking
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet&&!sheet.hidden)closeRanking()});
 const btn=document.createElement('button');btn.type='button';btn.id='v580RankingButton';btn.className='v580-open';btn.innerHTML='🏆 <span>Las más pedidas en PIDE TU TEMA</span>';btn.addEventListener('click',openRanking);el.requestForm?.insertAdjacentElement('beforebegin',btn);
 window.PIDE_TU_TEMA_OPEN_RANKING=openRanking;
+})();
+// V5.80.1 BOTON FLOTANTE RANKING
+(()=>{
+const st=document.createElement('style');st.textContent=`
+#v5801Fab{position:fixed;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:8500;display:flex;align-items:center;gap:6px;padding:11px 14px;border:1px solid rgba(255,213,106,.7);border-radius:999px;background:linear-gradient(90deg,#d4af37,#f4c94c);color:#1c1730;font-weight:900;font-size:14px;box-shadow:0 6px 22px rgba(212,175,55,.45);cursor:pointer;animation:v5801In .5s cubic-bezier(.2,.9,.3,1.4) both}
+#v5801Fab:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#v5801Fab[hidden]{display:none}
+@keyframes v5801In{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#v5801Fab{animation:none}}`;
+document.head.appendChild(st);
+const fab=document.createElement('button');fab.type='button';fab.id='v5801Fab';fab.hidden=true;fab.setAttribute('aria-label','Ver las canciones más pedidas');fab.innerHTML='🏆 <span>Más pedidas</span>';
+fab.addEventListener('click',()=>window.PIDE_TU_TEMA_OPEN_RANKING?.());document.body.appendChild(fab);
+const pantalla=new URLSearchParams(location.search).get('modo')==='pantalla';
+setInterval(()=>{const inline=document.getElementById('v580RankingButton'),sheet=document.querySelector('.v580-sheet');
+const hide=pantalla||!!session||!!document.getElementById('ptt-entrance')||(sheet&&!sheet.hidden)||!!inline?.offsetParent||!window.PIDE_TU_TEMA_OPEN_RANKING;
+if(fab.hidden!==hide)fab.hidden=hide},800);
 })();
