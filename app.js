@@ -1,6 +1,6 @@
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.83.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.84.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1848,6 +1848,8 @@ window.PTT_V583_ENGINE={
  },
  refresh:()=>renderPartyScene(),advance:(n)=>partyAdvance(n)
 };
+// V584_BRIDGE: acceso limitado a funciones existentes, sin modificar el flujo de invitados.
+window.PTT_V584_BRIDGE={event:()=>entranceSelectedEvent(),db:()=>db,owner:()=>session?.user?.id||null,screen:()=>screenModeActive,blocked:()=>projectionActive()||!!document.querySelector('.v582-show'),};
 // V5.47.2.1 ESCALA INTELIGENTE PANTALLA FIESTA
 const partyScale={mode:localStorage.getItem('partyScreenScaleMode')||'auto',fine:Number(localStorage.getItem('partyScreenScaleFine')||100)};
 function partyScaleBucket(){if(partyScale.mode!=='auto')return partyScale.mode;const w=window.innerWidth;return w>=3200?'2160':w>=2400?'1440':'1080'}
