@@ -1,39 +1,13 @@
 
 /* V5.84.1: consulta musical con recuperacion para Safari/iOS */
 function queryItunesResilient(query){
-  const base=`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=CL&media=music&entity=song&limit=8&lang=en_us`;
-  function jsonp(){return new Promise((resolve,reject)=>{
-    const cb=`itunesFallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const script=document.createElement('script');let done=false;
-    const timer=setTimeout(()=>finish(new Error('Tiempo agotado en JSONP')),8000);
-    function finish(error,data){if(done)return;done=true;clearTimeout(timer);script.onerror=null;script.remove();try{delete window[cb]}catch(e){window[cb]=undefined}error?reject(error):resolve(data)}
-    window[cb]=data=>finish(null,data);
-    script.onerror=()=>finish(new Error('No se pudo cargar iTunes'));
-    script.src=base+`&callback=${encodeURIComponent(cb)}`;
-    document.body.appendChild(script);
-  })}
-  async function request(){
-    if(typeof fetch!=='function')return jsonp();
-    const controller=typeof AbortController!=='undefined'?new AbortController():null;
-    const timer=setTimeout(()=>{if(controller)controller.abort()},4500);
-    try{
-      const response=await Promise.race([
-        fetch(base,{mode:'cors',cache:'no-store',...(controller?{signal:controller.signal}:{})}),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error('Tiempo agotado en fetch')),4500))
-      ]);
-      if(!response.ok)throw new Error(`HTTP ${response.status}`);
-      const data=await response.json();
-      if(!data||!Array.isArray(data.results))throw new Error('Respuesta de iTunes invalida');
-      return data;
-    }catch(error){console.warn('[iTunes] fetch fallo; intentando JSONP',error);return jsonp()}
-    finally{clearTimeout(timer)}
-  }
-  return request();
+  return fetch('/api/music-search?term='+encodeURIComponent(query),{cache:'no-store'})
+    .then(async response=>{const data=await response.json();if(!response.ok||!Array.isArray(data.results))throw new Error(data.error||'No se pudo consultar el catálogo');return data});
 }
 
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.84.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.84.2";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
