@@ -241,20 +241,9 @@
     if (q.length < 3) { status.textContent = 'Escribe al menos 3 caracteres.'; return; }
 
     const seq = ++searchSeq;
-    const cb = `v551Itunes_${Date.now()}_${seq}`;
-    const script = document.createElement('script');
     status.textContent = 'Buscando canciones…';
     results.innerHTML = '';
-
-    const timer = setTimeout(() => {
-      cleanup();
-      if (seq === searchSeq) status.textContent = 'La búsqueda tardó demasiado. Intenta nuevamente.';
-    }, 8000);
-
-    function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch {} script.remove(); }
-
-    window[cb] = data => {
-      cleanup();
+    const onData = data => {
       if (seq !== searchSeq) return;
       const seen = new Set(), items = [];
       for (const x of data?.results || []) {
@@ -272,9 +261,10 @@
       results.querySelectorAll('[data-v551-result]').forEach((b, i) => b.onclick = () => select551(list[i]));
     };
 
-    script.onerror = () => { cleanup(); if (seq === searchSeq) status.textContent = 'No fue posible consultar el catálogo musical.'; };
-    script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=CL&media=music&entity=song&limit=8&lang=en_us&callback=${encodeURIComponent(cb)}`;
-    document.body.appendChild(script);
+    fetch('/api/music-search?term=' + encodeURIComponent(q), {cache:'no-store'})
+      .then(async r => { const data = await r.json(); if (!r.ok || !Array.isArray(data.results)) throw new Error('Catálogo no disponible'); return data; })
+      .then(onData)
+      .catch(error => { if (seq === searchSeq) { console.warn('[Express] catálogo', error); status.textContent = 'No fue posible consultar el catálogo musical.'; } });
   }
 
   function select551(x) {

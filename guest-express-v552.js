@@ -148,23 +148,8 @@
         return;
       }
       const my = ++seq;
-      const cb = `v552It_${Date.now()}_${my}`;
-      const s = document.createElement('script');
       status.textContent = 'Buscando canciones…';
-
-      const t = setTimeout(() => {
-        clean();
-        if (my === seq) status.textContent = 'La búsqueda tardó demasiado. Intenta nuevamente.';
-      }, 8000);
-
-      function clean() {
-        clearTimeout(t);
-        try { delete window[cb]; } catch {}
-        s.remove();
-      }
-
-      window[cb] = data => {
-        clean();
+      const onData = data => {
         if (my !== seq) return;
         const seen = new Set();
         const list = [];
@@ -211,12 +196,10 @@
         });
       };
 
-      s.onerror = () => {
-        clean();
-        if (my === seq) status.textContent = 'No fue posible consultar el catálogo musical.';
-      };
-      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=CL&media=music&entity=song&limit=8&lang=en_us&callback=${encodeURIComponent(cb)}`;
-      document.body.appendChild(s);
+      fetch('/api/music-search?term=' + encodeURIComponent(q), {cache:'no-store'})
+        .then(async r => { const data = await r.json(); if (!r.ok || !Array.isArray(data.results)) throw new Error('Catálogo no disponible'); return data; })
+        .then(onData)
+        .catch(error => { if (my === seq) { console.warn('[Express] catálogo', error); status.textContent = 'No fue posible consultar el catálogo musical.'; } });
     }
 
     input.oninput = () => {
