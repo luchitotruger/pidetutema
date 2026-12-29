@@ -7,7 +7,7 @@ function queryItunesResilient(query){
 
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.86.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.87.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1231,6 +1231,59 @@ function stopPhotoScreenPolling(){
   photoScreenRequestInFlight=false;
 }
 
+// PTT_V587_LIVE_PHOTOS: tarjeta independiente de Pantalla Fiesta para invitados.
+const guestLivePhotoV587={poll:null,expire:null,busy:false,seq:0,event:null,id:null,until:0};
+function hideGuestLivePhotoV587(){
+  clearTimeout(guestLivePhotoV587.expire);guestLivePhotoV587.expire=null;
+  guestLivePhotoV587.id=null;guestLivePhotoV587.until=0;
+  const card=document.getElementById('guestLivePhotoV587');
+  const img=document.getElementById('guestLivePhotoImgV587');
+  if(card)card.hidden=true;
+  if(img)img.removeAttribute('src');
+}
+async function syncGuestLivePhotoV587(){
+  const s=guestLivePhotoV587;
+  if(!db||!eventId||session||screenModeActive||s.busy)return;
+  const requestedEvent=eventId, seq=s.seq;
+  s.busy=true;
+  try{
+    const {data,error}=await db.functions.invoke('get-projected-photo',{body:{event_id:requestedEvent}});
+    if(seq!==s.seq||requestedEvent!==eventId||session)return;
+    if(error||!data?.ok){console.warn('[V5.87] Foto en vivo no disponible',error||data?.error);return;}
+    const photo=data.photo;
+    if(!photo?.id||!photo?.url||!photo?.until){hideGuestLivePhotoV587();return;}
+    const until=new Date(photo.until).getTime(),remaining=until-Date.now();
+    if(!Number.isFinite(until)||remaining<=0){hideGuestLivePhotoV587();return;}
+    const card=document.getElementById('guestLivePhotoV587');
+    const img=document.getElementById('guestLivePhotoImgV587');
+    if(!card||!img)return;
+    if(s.id!==photo.id||s.until!==until||!img.getAttribute('src')){
+      img.src=photo.url;
+      s.id=photo.id;s.until=until;
+    }
+    card.hidden=false;
+    clearTimeout(s.expire);
+    s.expire=setTimeout(()=>{if(s.id===photo.id&&s.until===until)hideGuestLivePhotoV587()},remaining);
+  }catch(e){console.warn('[V5.87] Sincronizacion de foto:',e)}
+  finally{s.busy=false}
+}
+function startGuestLivePhotoV587(){
+  const s=guestLivePhotoV587;
+  if(session||!eventId||screenModeActive){stopGuestLivePhotoV587();return;}
+  if(s.event!==eventId){s.seq++;s.event=eventId;hideGuestLivePhotoV587()}
+  if(s.poll)return;
+  syncGuestLivePhotoV587();
+  s.poll=setInterval(()=>{if(!document.hidden)syncGuestLivePhotoV587()},5000);
+}
+function stopGuestLivePhotoV587(){
+  const s=guestLivePhotoV587;s.seq++;
+  clearInterval(s.poll);s.poll=null;s.event=null;
+  hideGuestLivePhotoV587();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&guestLivePhotoV587.poll)syncGuestLivePhotoV587();
+});
+
 async function loadAnnouncements(){if(!db||!eventId)return;const {data,error}=await db.rpc('get_announcements_v523',{p_event_id:eventId,p_visitor_id:visitorToken});if(error){console.warn('Avisos V5.23:',error.message);return}const d=data||{};announcementState.active=d.active||null;if(!session&&announcementState.active&&announcementState.active.id!==announcementState.shownId)showAnnouncement(announcementState.active);if(session)renderAnnouncementHistory(d.history||[])}
 function showAnnouncement(a){announcementState.shownId=a.id;clearTimeout(announcementState.timer);clearTimeout(announcementState.reminder);el.announcementCard.className=`announcement-card ${a.priority}`;el.announcementOverlayIcon.textContent=announcementIcon(a.priority);el.announcementOverlayKicker.textContent=a.priority==='urgent'?'AVISO URGENTE':a.priority==='important'?'AVISO IMPORTANTE':'AVISO DEL DJ';el.announcementOverlayMessage.textContent=a.message;el.announcementOverlayHint.textContent='Luis DJ · Atención a la fiesta';el.announcementOverlay.hidden=false;vibrateParty(announcementPattern(a.priority));if(a.sound_enabled)playAnnouncementTone(a.priority);db.rpc('mark_announcement_seen_v523',{p_announcement_id:a.id,p_visitor_id:visitorToken}).catch(()=>{});addPartyNotification('announcement',el.announcementOverlayKicker.textContent,a.message);const ms=Number(a.duration_seconds)||0;if(ms>0)announcementState.timer=setTimeout(()=>{el.announcementOverlay.hidden=true},ms*1000);if(a.priority!=='general')announcementState.reminder=setTimeout(()=>{if(!el.announcementOverlay.hidden){vibrateParty(a.priority==='urgent'?[300,120,400]:[180,100,180]);if(a.sound_enabled)playAnnouncementTone('general')}},5000)}
 async function acknowledgeAnnouncement(){const a=announcementState.active;if(!a)return;const {error}=await db.rpc('ack_announcement_v523',{p_announcement_id:a.id,p_visitor_id:visitorToken});if(error)return;clearTimeout(announcementState.timer);clearTimeout(announcementState.reminder);el.announcementOverlay.hidden=true;haptic('reaction')}
@@ -1695,6 +1748,7 @@ startDedicationPartyScreenSync();projectorState.featured_request_id=e.featured_r
 
 guestDataReady = true;
 revealGuestHub();
+startGuestLivePhotoV587();
 }
 const EVENT_CLEANUP_MODULES=[['requests','🎵','Peticiones'],['votes','❤️','Votos'],['reactions','🔥','Reacciones'],['photos','📸','Fotografías'],['greetings','💌','Saludos'],['dedications','💞','Dedicatorias'],['karaoke','🎤','Karaoke'],['games','🎮','Party Games'],['announcements','📣','Avisos'],['push','📲','Push subscriptions'],['analytics','👥','Analytics'],['star','👑','Momento Estrella'],['thermometer','🔥','Termómetro de la Fiesta'],['videos','🎥','Videos del Momento']];
 function formatCleanupBytes(n){const x=Number(n)||0;return x<1024?`${x} B`:x<1048576?`${(x/1024).toFixed(1)} KB`:`${(x/1048576).toFixed(1)} MB`}
