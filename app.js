@@ -7,7 +7,7 @@ function queryItunesResilient(query){
 
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.87.2";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.88.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1024,7 +1024,7 @@ async function uploadPartyPhoto(roundId,file){
 
     toast(
       '📸 Foto enviada',
-      'Será visible solo si el DJ la aprueba',
+      'El DJ controla la aprobación según el modo activo',
       'success'
     );
 
@@ -1074,6 +1074,43 @@ function photoTurboEmpty(){
  if(!el.partyPhotoQueue.querySelector('.party-photo-item'))el.partyPhotoQueue.innerHTML='<div class="summary-empty">Sin fotos pendientes.</div>';
  if(!el.partyPhotoApproved.querySelector('.party-photo-item'))el.partyPhotoApproved.innerHTML='<div class="summary-empty">Sin fotos aprobadas.</div>';
 }
+// PTT_V588: automatizacion controlada por propietario y coordinada en SQL.
+const photoAutoV588={config:null,timer:null,busy:false};
+function photoAutoElementsV588(){return {panel:document.getElementById('photoAutoPanelV588'),approve:document.getElementById('photoAutoApproveV588'),project:document.getElementById('photoAutoProjectV588'),seconds:document.getElementById('photoAutoSecondsV588'),notice:document.getElementById('photoAutoNoticeV588')}}
+async function loadPhotoAutoV588(){
+ const ui=photoAutoElementsV588();if(!ui.panel||!db||!eventId||!session)return;
+ const {data,error}=await db.rpc('get_photo_auto_v588',{p_event_id:eventId});
+ if(error){ui.notice.textContent='No se pudo consultar configuración: '+error.message;return}
+ photoAutoV588.config=data;ui.panel.hidden=false;ui.approve.checked=!!data.auto_approve;ui.project.checked=!!data.auto_project;ui.seconds.value=String(data.seconds||15);
+ startPhotoAutoV588();
+}
+async function savePhotoAutoV588(){
+ const ui=photoAutoElementsV588();if(!session||!eventId)return;
+ if(ui.approve.checked&&!photoAutoV588.config?.auto_approve&&!confirm('Las fotos nuevas se aprobarán sin revisión humana. ¿Activar?')){ui.approve.checked=false;return}
+ ui.approve.disabled=ui.project.disabled=ui.seconds.disabled=true;
+ try{
+ const {data,error}=await db.rpc('set_photo_auto_v588',{p_event_id:eventId,p_auto_approve:ui.approve.checked,p_auto_project:ui.project.checked,p_seconds:Number(ui.seconds.value)});
+ if(error)throw error;photoAutoV588.config=data;ui.notice.textContent='✅ Configuración guardada';startPhotoAutoV588();
+ }catch(e){ui.notice.textContent='❌ '+e.message;await loadPhotoAutoV588()}
+ finally{ui.approve.disabled=ui.project.disabled=ui.seconds.disabled=false}
+}
+function startPhotoAutoV588(){
+ clearInterval(photoAutoV588.timer);photoAutoV588.timer=null;
+ if(!session||!eventId||!photoAutoV588.config?.auto_project)return;
+ photoAutoV588.timer=setInterval(async()=>{
+  if(photoAutoV588.busy||!session||!eventId||document.hidden)return;
+  photoAutoV588.busy=true;
+  try{const {data,error}=await db.rpc('tick_photo_auto_v588',{p_event_id:eventId});if(error)console.warn('V5.88 carrusel:',error.message);else if(data?.projected)loadPartyPhotos().catch(()=>{})}
+  finally{photoAutoV588.busy=false}
+ },2000);
+}
+document.getElementById('photoAutoApproveV588')?.addEventListener('change',savePhotoAutoV588);
+document.getElementById('photoAutoProjectV588')?.addEventListener('change',savePhotoAutoV588);
+document.getElementById('photoAutoSecondsV588')?.addEventListener('change',savePhotoAutoV588);
+document.getElementById('photoAutoStopV588')?.addEventListener('click',async()=>{
+ const ui=photoAutoElementsV588();ui.approve.checked=false;ui.project.checked=false;await savePhotoAutoV588();await clearProjectedPartyPhoto();
+});
+
 async function loadPartyPhotos(){
  if(!db||!eventId||!session)return;
  const seq=++photoTurboLoading;
@@ -1772,6 +1809,7 @@ startDedicationPartyScreenSync();projectorState.featured_request_id=e.featured_r
 
 guestDataReady = true;
 revealGuestHub();
+if(session)loadPhotoAutoV588().catch(e=>console.warn("V5.88:",e));
 startGuestLivePhotoV587();
 }
 const EVENT_CLEANUP_MODULES=[['requests','🎵','Peticiones'],['votes','❤️','Votos'],['reactions','🔥','Reacciones'],['photos','📸','Fotografías'],['greetings','💌','Saludos'],['dedications','💞','Dedicatorias'],['karaoke','🎤','Karaoke'],['games','🎮','Party Games'],['announcements','📣','Avisos'],['push','📲','Push subscriptions'],['analytics','👥','Analytics'],['star','👑','Momento Estrella'],['thermometer','🔥','Termómetro de la Fiesta'],['videos','🎥','Videos del Momento']];
