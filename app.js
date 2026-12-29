@@ -7,7 +7,7 @@ function queryItunesResilient(query){
 
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.87.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.87.2";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1255,8 +1255,14 @@ function hideGuestLivePhotoV587(){
   if(card)card.hidden=true;
   if(img)img.removeAttribute('src');
 }
+// V5872_BODY_PORTAL: salir de contenedores ocultos del Hub/guest.
+function ensureGuestLivePhotoPortalV5872(){
+  const card=document.getElementById('guestLivePhotoV587');
+  if(card&&card.parentElement!==document.body)document.body.appendChild(card);
+}
 async function syncGuestLivePhotoV587(){
   const s=guestLivePhotoV587;
+  ensureGuestLivePhotoPortalV5872();
   if(!db||!eventId||session||screenModeActive||s.busy)return;
   const requestedEvent=eventId, seq=s.seq;
   s.busy=true;
@@ -1285,6 +1291,7 @@ async function syncGuestLivePhotoV587(){
   finally{s.busy=false}
 }
 function startGuestLivePhotoV587(){
+  ensureGuestLivePhotoPortalV5872();
   const s=guestLivePhotoV587;
   if(session||!eventId||screenModeActive){stopGuestLivePhotoV587();return;}
   if(s.event!==eventId){s.seq++;s.event=eventId;s.dismissed=null;hideGuestLivePhotoV587()}

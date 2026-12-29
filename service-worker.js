@@ -1,4 +1,4 @@
-const VERSION='5.87.1';
+const VERSION='5.87.2';
 const CACHE=`pide-tu-tema-v${VERSION}-shell-1`;
 const SHELL=['/','/index.html','/styles.css?v=5.75.1','/app.js?v=5.86.0','/entrance.js?v=5.78.2','/entrance.css?v=5.74.4','/entrance-bg.png','/party-games-v542.js?v=5.42','/manifest.webmanifest','/party-greetings-v546.js?v=5.46.0','/pantalla-fiesta-ux-v2-safe.css?v=5.47.2.1','/pantalla-fiesta-v583.css?v=5.83.0','/pantalla-fiesta-v583.js?v=5.83.0','/fiesta-responde-v584.js?v=5.84.0','/fiesta-responde-v584.css?v=5.84.0','/party-experiences-v548.js?v=5.48.0','/party-experiences-v548.css?v=5.48.0','/party-video-dj-v5484.js?v=5.48.4','/party-video-dj-v5484.css?v=5.48.4'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
