@@ -43,6 +43,14 @@
 .guest-live-photo-v587-head small{opacity:.8}
 .guest-live-photo-v587 img{display:block;width:100%;max-height:65vh;object-fit:contain;border-radius:12px;background:#080a12}
 </style>
+<style id="guestLivePhotoFloatV5871">
+/* V5871_FLOATING_PHOTO: sobre el Hub (15000), bajo avisos urgentes (20000). */
+#guestLivePhotoV587:not([hidden]){position:fixed!important;z-index:18000!important;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));max-height:82dvh;overflow:auto;margin:0!important;padding:14px!important;background:#151027!important;border:1px solid #a78bfa;border-radius:20px;box-shadow:0 22px 85px #000c;display:block!important}
+#guestLivePhotoV587 img{width:100%;max-height:62dvh;object-fit:contain}
+#guestLivePhotoCloseV5871{width:38px;height:38px;flex:0 0 38px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff19;color:white;font-size:20px;cursor:pointer}
+.guest-live-photo-v587-subtitle{display:block;margin-bottom:9px;color:#ddd6fe}
+.guest-live-photo-v587-debug{font-size:12px;color:#fde68a;margin:7px 0;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
   <div class="ambient one"></div><div class="ambient two"></div>
@@ -136,7 +144,9 @@
 <!-- V5.24-V5.30 EXPERIENCIA SOCIAL -->
 <!-- PTT_V587_LIVE_PHOTOS: visible solo cuando el DJ proyecta una foto -->
 <section id="guestLivePhotoV587" class="guest-live-photo-v587" hidden aria-label="Fotografia proyectada en vivo">
-  <div class="guest-live-photo-v587-head"><span>📸 FOTO EN VIVO</span><small>En Pantalla Fiesta ahora</small></div>
+  <div class="guest-live-photo-v587-head"><span>📸 FOTO EN VIVO</span><button type="button" id="guestLivePhotoCloseV5871" aria-label="Cerrar foto en vivo">✕</button></div>
+  <small class="guest-live-photo-v587-subtitle">En Pantalla Fiesta ahora</small>
+  <div id="guestLivePhotoDebugV5871" class="guest-live-photo-v587-debug" hidden></div>
   <img id="guestLivePhotoImgV587" alt="Fotografia aprobada proyectada por el DJ" decoding="async">
 </section>
 <section id="socialPartyGuest" class="social-party-guest" hidden><div class="section-head"><div><small>EXPERIENCIAS DE LA FIESTA</small><h2>🎉 Participa ahora</h2></div><span class="live-chip">EN VIVO</span></div><div id="socialPartyGuestList" class="social-party-guest-list"></div></section>
@@ -330,7 +340,7 @@
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="config.js"></script><script src="entrance.js?v=5.78.2"></script>
-<script src="app.js?v=5.87.0"></script><script src="pantalla-fiesta-v583.js?v=5.83.0"></script><script src="fiesta-responde-v584.js?v=5.84.0"></script><script src="party-games-v542.js?v=5.42.1"></script><script src="social-live-v544.js?v=5.44.7"></script><script src="party-greetings-v546.js?v=5.46.0"></script>
+<script src="app.js?v=5.87.1"></script><script src="pantalla-fiesta-v583.js?v=5.83.0"></script><script src="fiesta-responde-v584.js?v=5.84.0"></script><script src="party-games-v542.js?v=5.42.1"></script><script src="social-live-v544.js?v=5.44.7"></script><script src="party-greetings-v546.js?v=5.46.0"></script>
   <script src="party-experiences-v548.js?v=5.48.0"></script>
   <script src="party-video-dj-v5484.js?v=5.48.4"></script>
   <script src="guest-hub-v549.js?v=5.84.3"></script>

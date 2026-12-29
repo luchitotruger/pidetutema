@@ -7,7 +7,7 @@ function queryItunesResilient(query){
 
 // V5.33.3 UX Seleccion Musical
 'use strict';
-  const APP_VERSION="5.87.0";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
+  const APP_VERSION="5.87.1";let pendingSw=null,updateReloading=false,screenUpdateTimer=null;
   function projectionActive(){return Boolean((el.screenDjAd&&!el.screenDjAd.hidden)||(el.screenPartyPhoto&&!el.screenPartyPhoto.hidden)||(el.screenPartyGreeting&&!el.screenPartyGreeting.hidden)||(el.screenKaraoke&&!el.screenKaraoke.hidden)||(el.screenDedication&&!el.screenDedication.hidden))}
   function reloadForUpdate(){
   if(updateReloading)return;
@@ -1232,7 +1232,21 @@ function stopPhotoScreenPolling(){
 }
 
 // PTT_V587_LIVE_PHOTOS: tarjeta independiente de Pantalla Fiesta para invitados.
-const guestLivePhotoV587={poll:null,expire:null,busy:false,seq:0,event:null,id:null,until:0};
+// V5871_FLOATING_PHOTO: diagnostico opcional ?foto_debug=1 (sin URL ni tokens).
+const guestLivePhotoV587={poll:null,expire:null,busy:false,seq:0,event:null,id:null,until:0,dismissed:null};
+function photoDebugV5871(message){
+  const box=document.getElementById('guestLivePhotoDebugV5871');
+  if(!box)return;
+  const enabled=new URLSearchParams(location.search).get('foto_debug')==='1';
+  box.hidden=!enabled;
+  if(enabled)box.textContent='Diagnostico: '+message;
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#guestLivePhotoCloseV5871')){
+    guestLivePhotoV587.dismissed=guestLivePhotoV587.id;
+    hideGuestLivePhotoV587();
+  }
+});
 function hideGuestLivePhotoV587(){
   clearTimeout(guestLivePhotoV587.expire);guestLivePhotoV587.expire=null;
   guestLivePhotoV587.id=null;guestLivePhotoV587.until=0;
@@ -1249,9 +1263,11 @@ async function syncGuestLivePhotoV587(){
   try{
     const {data,error}=await db.functions.invoke('get-projected-photo',{body:{event_id:requestedEvent}});
     if(seq!==s.seq||requestedEvent!==eventId||session)return;
-    if(error||!data?.ok){console.warn('[V5.87] Foto en vivo no disponible',error||data?.error);return;}
+    if(error||!data?.ok){photoDebugV5871('No se pudo consultar la proyeccion');console.warn('[V5.87.1] Consulta de foto fallida',error?.message||data?.error||'sin detalle');return;}
     const photo=data.photo;
-    if(!photo?.id||!photo?.url||!photo?.until){hideGuestLivePhotoV587();return;}
+    if(!photo?.id||!photo?.url||!photo?.until){photoDebugV5871('Sin fotografia activa');hideGuestLivePhotoV587();return;}
+    if(s.dismissed&&s.dismissed!==photo.id)s.dismissed=null;
+    if(s.dismissed===photo.id)return;
     const until=new Date(photo.until).getTime(),remaining=until-Date.now();
     if(!Number.isFinite(until)||remaining<=0){hideGuestLivePhotoV587();return;}
     const card=document.getElementById('guestLivePhotoV587');
@@ -1262,6 +1278,7 @@ async function syncGuestLivePhotoV587(){
       s.id=photo.id;s.until=until;
     }
     card.hidden=false;
+    photoDebugV5871('Fotografia activa recibida');
     clearTimeout(s.expire);
     s.expire=setTimeout(()=>{if(s.id===photo.id&&s.until===until)hideGuestLivePhotoV587()},remaining);
   }catch(e){console.warn('[V5.87] Sincronizacion de foto:',e)}
@@ -1270,7 +1287,7 @@ async function syncGuestLivePhotoV587(){
 function startGuestLivePhotoV587(){
   const s=guestLivePhotoV587;
   if(session||!eventId||screenModeActive){stopGuestLivePhotoV587();return;}
-  if(s.event!==eventId){s.seq++;s.event=eventId;hideGuestLivePhotoV587()}
+  if(s.event!==eventId){s.seq++;s.event=eventId;s.dismissed=null;hideGuestLivePhotoV587()}
   if(s.poll)return;
   syncGuestLivePhotoV587();
   s.poll=setInterval(()=>{if(!document.hidden)syncGuestLivePhotoV587()},5000);
